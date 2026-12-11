@@ -24,7 +24,7 @@ internal static class RunCommand
 
         var preset = new Option<string?>("--preset", "--mode")
         {
-            Description = "quick, standard or extended (default: the mode in the settings, else standard). Modes change warm-up and iteration counts, never the work.",
+            Description = "quick, standard or extended (default: the mode in the settings, else standard). Modes change warm-up and iteration counts, never the work (except the size of the storage test file).",
         };
         preset.AcceptOnlyFromAmong("quick", "standard", "extended");
         var output = GlobalOptions.OutputOption("Also write the result to a file: .json (full data, re-importable), .csv, .html or .pdf.");

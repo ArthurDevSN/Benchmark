@@ -18,5 +18,6 @@
     <ProjectReference Include="..\HardwareBenchmark.UI\HardwareBenchmark.UI.csproj" />
     <ProjectReference Include="..\HardwareBenchmark.Infrastructure\HardwareBenchmark.Infrastructure.csproj" />
     <ProjectReference Include="..\HardwareBenchmark.Platform\HardwareBenchmark.Platform.csproj" />
+    <ProjectReference Include="..\HardwareBenchmark.Engine.Gpu\HardwareBenchmark.Engine.Gpu.csproj" />
   </ItemGroup>
 </Project>

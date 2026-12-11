@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Type-check of the iOS head without macOS, Xcode or the iOS workload: the head's C# sources compiled against the
+    iOS targeting pack (Microsoft.iOS.dll, iOS 26.2 SDK) and the iOS assets of the head's packages, with the
+    platform-compatibility analyzer (CA1416) set to the head's minimum (iOS 15.0). It checks types, nullability and
+    OS versions. It does not produce an app bundle: no linker, no AOT, no signing. Run scripts/mobile-typecheck.sh.
+  -->
+  <PropertyGroup>
+    <IosRefPackVersion>26.2.10233</IosRefPackVersion>
+    <IosRefPack>$(NuGetPackageRoot)microsoft.ios.ref.net10.0_26.2/$(IosRefPackVersion)/</IosRefPack>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssetTargetFallback>net10.0-ios26.0</AssetTargetFallback>
+    <RootNamespace>HardwareBenchmark.iOS</RootNamespace>
+    <AssemblyName>HardwareBenchmark.iOS</AssemblyName>
+    <!-- NU1701: the packages' iOS assets are taken through AssetTargetFallback on purpose. -->
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The implicit usings of the iOS SDK. -->
+    <Using Include="CoreGraphics" />
+    <Using Include="Foundation" />
+    <Using Include="UIKit" />
+    <Compile Include="../../../src/HardwareBenchmark.iOS/**/*.cs" Exclude="../../../src/HardwareBenchmark.iOS/obj/**;../../../src/HardwareBenchmark.iOS/bin/**" />
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute"><_Parameter1>ios15.0</_Parameter1></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.Versioning.TargetPlatformAttribute"><_Parameter1>ios26.2</_Parameter1></AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageDownload Include="Microsoft.iOS.Ref.net10.0_26.2" Version="[$(IosRefPackVersion)]" />
+    <!-- Same packages, and versions, as the head (Directory.Packages.props). -->
+    <PackageReference Include="Avalonia.iOS" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(IosRefPack)ref/net10.0/Microsoft.iOS.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/HardwareBenchmark.UI/HardwareBenchmark.UI.csproj" />
+    <ProjectReference Include="../../../src/HardwareBenchmark.Infrastructure/HardwareBenchmark.Infrastructure.csproj" />
+    <ProjectReference Include="../../../src/HardwareBenchmark.Platform/HardwareBenchmark.Platform.csproj" />
+    <ProjectReference Include="../../../src/HardwareBenchmark.Engine.Gpu/HardwareBenchmark.Engine.Gpu.csproj" />
+  </ItemGroup>
+</Project>

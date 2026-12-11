@@ -5,8 +5,9 @@ namespace HardwareBenchmark.Engine.Runtime;
 
 /// <summary>
 /// Dedicated worker threads released simultaneously by a barrier. Dedicated threads (instead of the thread pool)
-/// avoid pool ramp-up artifacts and allow pinning. The measured interval spans from the release of the start
-/// barrier to the completion of the slowest worker.
+/// avoid pool ramp-up artifacts and allow pinning. The measured interval spans from the start of the first worker to
+/// the end of the slowest one, timed by the workers themselves: the calling thread can be descheduled while the
+/// workers run, so timestamps taken by it around the barriers could miss part of the work.
 /// </summary>
 public sealed class WorkerGroup : IDisposable
 {
@@ -14,6 +15,8 @@ public sealed class WorkerGroup : IDisposable
     private readonly Barrier _barrier;
     private Func<int, ulong>? _work;
     private readonly ulong[] _results;
+    private readonly long[] _starts;
+    private readonly long[] _ends;
     private Exception? _error;
     private volatile bool _stopping;
     private bool _disposed;
@@ -23,6 +26,8 @@ public sealed class WorkerGroup : IDisposable
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
         Count = count;
         _results = new ulong[count];
+        _starts = new long[count];
+        _ends = new long[count];
         _barrier = new Barrier(count + 1);
         _threads = new Thread[count];
         var pinnedCount = 0;
@@ -68,12 +73,19 @@ public sealed class WorkerGroup : IDisposable
         _work = work;
         _error = null;
         _barrier.SignalAndWait();
-        var start = Stopwatch.GetTimestamp();
         _barrier.SignalAndWait();
-        var end = Stopwatch.GetTimestamp();
         if (_error is { } error)
         {
             ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        // The barriers order these reads after the workers' writes.
+        var start = _starts[0];
+        var end = _ends[0];
+        for (var i = 1; i < Count; i++)
+        {
+            start = Math.Min(start, _starts[i]);
+            end = Math.Max(end, _ends[i]);
         }
 
         return end - start;
@@ -89,6 +101,7 @@ public sealed class WorkerGroup : IDisposable
                 return;
             }
 
+            _starts[index] = Stopwatch.GetTimestamp();
             try
             {
                 _results[index] = _work!(index);
@@ -98,6 +111,7 @@ public sealed class WorkerGroup : IDisposable
                 Interlocked.CompareExchange(ref _error, ex, null);
             }
 
+            _ends[index] = Stopwatch.GetTimestamp();
             _barrier.SignalAndWait();
         }
     }

@@ -699,6 +699,8 @@
   "sensor.disk.all.read": "Leitura (todos os discos)",
   "sensor.disk.all.write": "Escrita (todos os discos)",
   "sensor.battery.charge": "Carga da bateria",
+  "sensor.battery.power": "Potência da bateria",
+  "sensor.battery.temperature": "Temperatura da bateria",
   "sensor.battery.named.charge": "Carga da bateria ({0})",
   "sensor.battery.named.power": "Potência da bateria ({0})",
   "sensor.gpu.usage": "Uso da GPU",

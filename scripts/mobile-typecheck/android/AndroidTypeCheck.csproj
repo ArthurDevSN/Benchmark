@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Type-check of the Android head without the Android workload, JDK or Android SDK: the head's C# sources compiled
+    against the Android targeting pack (reference assemblies and analyzer, API 36) and the Android assets of the head's
+    packages, with the platform-compatibility analyzer (CA1416) set to the head's minimum (API 24). It checks types,
+    nullability and API levels. It does not produce an APK: no resources, no manifest merge, no AOT, no packaging.
+    Run scripts/mobile-typecheck.sh.
+  -->
+  <PropertyGroup>
+    <AndroidRefPackVersion>36.1.135</AndroidRefPackVersion>
+    <AndroidRefPack>$(NuGetPackageRoot)microsoft.android.ref.36/$(AndroidRefPackVersion)/</AndroidRefPack>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssetTargetFallback>net10.0-android36.0</AssetTargetFallback>
+    <RootNamespace>HardwareBenchmark.Android</RootNamespace>
+    <AssemblyName>HardwareBenchmark.Android</AssemblyName>
+    <!-- NU1701: the packages' Android assets are taken through AssetTargetFallback on purpose. -->
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The implicit usings of the Android SDK. -->
+    <Using Include="Android.App" />
+    <Using Include="Android.Widget" />
+    <Using Include="Android.OS.Bundle" Alias="Bundle" />
+    <Compile Include="../../../src/HardwareBenchmark.Android/**/*.cs" Exclude="../../../src/HardwareBenchmark.Android/obj/**;../../../src/HardwareBenchmark.Android/bin/**" />
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute"><_Parameter1>android24.0</_Parameter1></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.Versioning.TargetPlatformAttribute"><_Parameter1>android36.0</_Parameter1></AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageDownload Include="Microsoft.Android.Ref.36" Version="[$(AndroidRefPackVersion)]" />
+    <!-- Same packages, and versions, as the head (Directory.Packages.props). -->
+    <PackageReference Include="Avalonia.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Every assembly and the analyzer of the targeting pack, as its data/FrameworkList.xml lists them. -->
+    <Reference Include="$(AndroidRefPack)ref/net10.0/*.dll" />
+    <Analyzer Include="$(AndroidRefPack)analyzers/dotnet/cs/Microsoft.Android.Sdk.Analysis.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/HardwareBenchmark.UI/HardwareBenchmark.UI.csproj" />
+    <ProjectReference Include="../../../src/HardwareBenchmark.Infrastructure/HardwareBenchmark.Infrastructure.csproj" />
+    <ProjectReference Include="../../../src/HardwareBenchmark.Platform/HardwareBenchmark.Platform.csproj" />
+    <ProjectReference Include="../../../src/HardwareBenchmark.Engine.Gpu/HardwareBenchmark.Engine.Gpu.csproj" />
+  </ItemGroup>
+</Project>

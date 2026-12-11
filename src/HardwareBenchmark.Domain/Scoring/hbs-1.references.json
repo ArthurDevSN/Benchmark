@@ -1,10 +1,240 @@
 {
   "modelVersion": "HBS-1",
-  "suiteVersion": "1.0",
+  "suiteVersion": "HB-SUITE-1",
   "referenceSystem": {
     "id": "HB-REF-1",
-    "description": "Pending calibration",
-    "notes": []
+    "description": "Cloud virtual machine used to calibrate HBS-1. A test score of 1000 means the same result as this machine; 2000 means twice its performance.",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU (KVM guest), AVX-512",
+    "memory": "15.7 GiB (16 868 691 968 bytes), virtualized",
+    "storage": "virtio-blk /dev/vda (256 GiB), ext4, direct I/O (O_DIRECT)",
+    "gpu": "None (only the Mesa llvmpipe software renderer): GPU tests are not calibrated",
+    "operatingSystem": "Ubuntu 24.04.5 LTS, Linux 6.18.44",
+    "runtime": ".NET 10.0.15 (ubuntu.24.04-x64), CoreCLR tiered JIT with dynamic PGO, HardwareBenchmark 0.1.0",
+    "mode": "Standard",
+    "calibratedAt": "2026-12-11T19:26:19Z",
+    "notes": [
+      "Each value is the median of the per-run medians of 7 consecutive Standard runs (2026-12-11 19:01-19:26 UTC, idle machine, background CPU load 0-0.5 %); runToRunCv is the standard deviation divided by the mean of those 7 medians.",
+      "The reference system is a shared cloud VM: the run-to-run variation reaches 31 % for a few multi-threaded and storage tests (cpu.mt.raytrace, storage.seq.read, storage.seq.write); 23 of the 36 tests vary less than 5 %. The references are fixed constants of the model: once published, they are never re-measured or adjusted.",
+      "GPU and GPU compute have no reference (the reference system has no hardware GPU): GPU tests are measured but not scored, and the overall score is computed from the other groups and marked partial.",
+      "Only portable workloads are scored; accelerated (instruction-set specific) variants are informative."
+    ]
   },
-  "tests": {}
+  "tests": {
+    "cpu.st.integer@1": {
+      "value": 2722,
+      "unit": "Mops/s",
+      "runs": 7,
+      "runToRunCv": 0.0197
+    },
+    "cpu.st.nbody@1": {
+      "value": 348,
+      "unit": "Minteractions/s",
+      "runs": 7,
+      "runToRunCv": 0.0119
+    },
+    "cpu.st.fft@1": {
+      "value": 2.368,
+      "unit": "GFLOPS",
+      "runs": 7,
+      "runToRunCv": 0.0039
+    },
+    "cpu.st.sgemm@1": {
+      "value": 35.01,
+      "unit": "GFLOPS",
+      "runs": 7,
+      "runToRunCv": 0.0225
+    },
+    "cpu.st.compression@1": {
+      "value": 194.7,
+      "unit": "MB/s",
+      "runs": 7,
+      "runToRunCv": 0.0088
+    },
+    "cpu.st.aes@1": {
+      "value": 235.7,
+      "unit": "MB/s",
+      "runs": 7,
+      "runToRunCv": 0.0192
+    },
+    "cpu.st.sha256@1": {
+      "value": 251.2,
+      "unit": "MB/s",
+      "runs": 7,
+      "runToRunCv": 0.0125
+    },
+    "cpu.st.image@1": {
+      "value": 39.02,
+      "unit": "Mpixels/s",
+      "runs": 7,
+      "runToRunCv": 0.0163
+    },
+    "cpu.st.raytrace@1": {
+      "value": 23.99,
+      "unit": "Mrays/s",
+      "runs": 7,
+      "runToRunCv": 0.0825
+    },
+    "cpu.st.sort@1": {
+      "value": 15.42,
+      "unit": "Mkeys/s",
+      "runs": 7,
+      "runToRunCv": 0.0098
+    },
+    "cpu.st.parallel@1": {
+      "value": 149.6,
+      "unit": "Mnodes/s",
+      "runs": 7,
+      "runToRunCv": 0.0093
+    },
+    "cpu.st.simd@1": {
+      "value": 42.88,
+      "unit": "GFLOPS",
+      "runs": 7,
+      "runToRunCv": 0.011
+    },
+    "cpu.mt.integer@1": {
+      "value": 10720,
+      "unit": "Mops/s",
+      "runs": 7,
+      "runToRunCv": 0.0266
+    },
+    "cpu.mt.nbody@1": {
+      "value": 1370,
+      "unit": "Minteractions/s",
+      "runs": 7,
+      "runToRunCv": 0.0542
+    },
+    "cpu.mt.fft@1": {
+      "value": 9.23,
+      "unit": "GFLOPS",
+      "runs": 7,
+      "runToRunCv": 0.0428
+    },
+    "cpu.mt.sgemm@1": {
+      "value": 133.4,
+      "unit": "GFLOPS",
+      "runs": 7,
+      "runToRunCv": 0.1252
+    },
+    "cpu.mt.compression@1": {
+      "value": 761.1,
+      "unit": "MB/s",
+      "runs": 7,
+      "runToRunCv": 0.1269
+    },
+    "cpu.mt.aes@1": {
+      "value": 926.9,
+      "unit": "MB/s",
+      "runs": 7,
+      "runToRunCv": 0.1799
+    },
+    "cpu.mt.sha256@1": {
+      "value": 987,
+      "unit": "MB/s",
+      "runs": 7,
+      "runToRunCv": 0.0131
+    },
+    "cpu.mt.image@1": {
+      "value": 151.6,
+      "unit": "Mpixels/s",
+      "runs": 7,
+      "runToRunCv": 0.0182
+    },
+    "cpu.mt.raytrace@1": {
+      "value": 59.69,
+      "unit": "Mrays/s",
+      "runs": 7,
+      "runToRunCv": 0.3094
+    },
+    "cpu.mt.sort@1": {
+      "value": 60.27,
+      "unit": "Mkeys/s",
+      "runs": 7,
+      "runToRunCv": 0.0203
+    },
+    "cpu.mt.parallel@1": {
+      "value": 341.3,
+      "unit": "Mnodes/s",
+      "runs": 7,
+      "runToRunCv": 0.0335
+    },
+    "cpu.mt.simd@1": {
+      "value": 163,
+      "unit": "GFLOPS",
+      "runs": 7,
+      "runToRunCv": 0.0612
+    },
+    "mem.read.st@1": {
+      "value": 13.63,
+      "unit": "GB/s",
+      "runs": 7,
+      "runToRunCv": 0.1442
+    },
+    "mem.read.mt@1": {
+      "value": 43.37,
+      "unit": "GB/s",
+      "runs": 7,
+      "runToRunCv": 0.083
+    },
+    "mem.write.mt@1": {
+      "value": 26.16,
+      "unit": "GB/s",
+      "runs": 7,
+      "runToRunCv": 0.0218
+    },
+    "mem.copy.mt@1": {
+      "value": 19.06,
+      "unit": "GB/s",
+      "runs": 7,
+      "runToRunCv": 0.0208
+    },
+    "mem.latency@1": {
+      "value": 211.8,
+      "unit": "ns",
+      "runs": 7,
+      "runToRunCv": 0.1456
+    },
+    "mem.random.mt@1": {
+      "value": 249,
+      "unit": "Mreads/s",
+      "runs": 7,
+      "runToRunCv": 0.1203
+    },
+    "storage.seq.read@1": {
+      "value": 2016,
+      "unit": "MB/s",
+      "runs": 7,
+      "runToRunCv": 0.2821
+    },
+    "storage.seq.write@1": {
+      "value": 2844,
+      "unit": "MB/s",
+      "runs": 7,
+      "runToRunCv": 0.2894
+    },
+    "storage.rnd4k.read.qd32@1": {
+      "value": 67830,
+      "unit": "IOPS",
+      "runs": 7,
+      "runToRunCv": 0.0346
+    },
+    "storage.rnd4k.write.qd32@1": {
+      "value": 70720,
+      "unit": "IOPS",
+      "runs": 7,
+      "runToRunCv": 0.035
+    },
+    "storage.rnd4k.read.qd1@1": {
+      "value": 25840,
+      "unit": "IOPS",
+      "runs": 7,
+      "runToRunCv": 0.0386
+    },
+    "storage.rnd4k.write.qd1@1": {
+      "value": 24190,
+      "unit": "IOPS",
+      "runs": 7,
+      "runToRunCv": 0.0463
+    }
+  }
 }

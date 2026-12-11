@@ -89,7 +89,7 @@ sequenceDiagram
     T-->>O: TestResult (amostras, estatística, validação, avisos)
   end
   O->>P: Dispose do plano (o armazenamento apaga seus arquivos aqui, também em cancelamento/erro)
-  O->>S: pontuações (HBS-1; nulas enquanto as referências não forem calibradas)
+  O->>S: pontuações (HBS-1, referências embutidas; nulas para testes sem referência, como os de GPU)
   O->>O: privacidade (remove caminhos do usuário) + hash de integridade
   O-->>UI: BenchmarkRun
   UI->>DB: SaveAsync (a UI/CLI decide: execuções canceladas ou --no-save não são gravadas)
@@ -101,7 +101,7 @@ pedido antes de iniciar; as cargas vêm de `IStressWorkloadSource` (CPU, memóri
 
 ## 6. Modelo de threads
 
-- A UI nunca executa carga: o orquestrador e o serviço de estresse rodam fora da thread do chamador (`Task.Run`); workloads multi-thread criam threads próprias (`hb-worker-*`, `hb-stress-*`; não usam o ThreadPool, para evitar *ramp-up* do pool) sincronizadas por barreira.
+- A UI nunca executa carga: o orquestrador e o serviço de estresse rodam fora da thread do chamador (`Task.Run`); workloads multi-thread criam threads próprias (`hb-worker-*`, `hb-stress-*`; não usam o ThreadPool, para evitar *ramp-up* do pool) sincronizadas por barreira. O tempo de cada execução é marcado pelos próprios *workers* (do primeiro início ao último fim), nunca pela thread que coordena, que pode ser suspensa pelo sistema.
 - `ExecutionGate` garante uma única medição por vez (benchmark **ou** estresse): uma segunda chamada falha imediatamente em vez de disputar a CPU.
 - Monitoramento: uma thread `hb-monitoring` (prioridade AboveNormal, para que as verificações de segurança do estresse não atrasem sob carga total) amostra a união dos sensores pedidos pelos *leases* ativos, no menor intervalo pedido; sem *leases* ela dorme.
 - O progresso chega à UI via `IProgress<T>` com *throttling* (100 ms por teste); a CLI usa um `IProgress` síncrono para não reordenar mensagens.

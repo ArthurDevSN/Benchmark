@@ -9,7 +9,7 @@ public enum BenchmarkCategory
     Storage,
 }
 
-/// <summary>Benchmark depth. Changes warm-up, iteration count and test duration, never the work definition.</summary>
+/// <summary>Benchmark depth. Changes warm-up, iteration count and test duration, never the work definition (except the size of the storage test file).</summary>
 public enum BenchmarkMode
 {
     Quick,

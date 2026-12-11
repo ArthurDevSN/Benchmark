@@ -4,7 +4,8 @@ namespace HardwareBenchmark.Engine.Abstractions;
 
 /// <summary>
 /// Measurement settings of a benchmark mode. Modes change how long and how often the fixed work is measured,
-/// never the work itself (problem sizes are part of each test's version).
+/// never the work itself (problem sizes are part of each test's version). The one exception is the size of the
+/// storage test file, which is recorded in the parameters of every storage result (<c>fileSizeMiB</c>).
 /// </summary>
 public sealed record ExecutionProfile
 {

@@ -12,4 +12,8 @@
     <PackageReference Include="Avalonia.Skia" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Same fixed-value builders as the unit tests. -->
+    <Compile Include="..\HardwareBenchmark.UnitTests\TestData.cs" Link="TestData.cs" />
+  </ItemGroup>
 </Project>
