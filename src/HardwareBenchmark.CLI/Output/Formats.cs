@@ -1,4 +1,5 @@
 using System.Globalization;
+using HardwareBenchmark.Application.Abstractions;
 
 namespace HardwareBenchmark.Cli.Output;
 
@@ -7,6 +8,13 @@ internal static class Formats
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
     public static string Number(double value, int decimals = 0) => value.ToString($"N{decimals}", Invariant);
+
+    /// <summary>
+    /// Sensor name with its device when the name does not include it, as the app shows it: with two GPUs, both
+    /// report "GPU usage" ("GPU usage — Intel(R) Graphics").
+    /// </summary>
+    public static string SensorLabel(SensorDescriptor sensor) =>
+        sensor.Device is { } device && !sensor.Name.Contains(device, StringComparison.OrdinalIgnoreCase) ? $"{sensor.Name} — {device}" : sensor.Name;
 
     /// <summary>3–4 significant digits, invariant culture.</summary>
     public static string Measurement(double value)
@@ -45,7 +53,10 @@ internal static class Formats
 
     public static string Percent(double fraction) => (fraction * 100).ToString("0", Invariant) + "%";
 
-    /// <summary>"90s", "5m", "1h", "1h30m"; a bare number is minutes.</summary>
+    /// <summary>Longest duration accepted (a cancellation timer cannot wait more than about 49 days).</summary>
+    public static readonly TimeSpan MaxDuration = TimeSpan.FromDays(30);
+
+    /// <summary>"90s", "5m", "1h", "1h30m"; a bare number is minutes. Positive and at most <see cref="MaxDuration"/>.</summary>
     public static bool TryParseDuration(string? text, out TimeSpan duration)
     {
         duration = TimeSpan.Zero;
@@ -55,48 +66,52 @@ internal static class Formats
         }
 
         text = text.Trim().ToLowerInvariant();
+        double seconds;
         if (double.TryParse(text, NumberStyles.Float, Invariant, out var minutes))
         {
-            duration = TimeSpan.FromMinutes(minutes);
-            return minutes > 0;
+            seconds = minutes * 60;
         }
-
-        var total = TimeSpan.Zero;
-        var number = string.Empty;
-        foreach (var ch in text)
+        else
         {
-            if (char.IsDigit(ch) || ch == '.')
+            seconds = 0;
+            var number = string.Empty;
+            foreach (var ch in text)
             {
-                number += ch;
-                continue;
+                if (char.IsDigit(ch) || ch == '.')
+                {
+                    number += ch;
+                    continue;
+                }
+
+                if (!double.TryParse(number, NumberStyles.Float, Invariant, out var value))
+                {
+                    return false;
+                }
+
+                seconds += ch switch
+                {
+                    's' => value,
+                    'm' => value * 60,
+                    'h' => value * 3600,
+                    _ => double.NaN,
+                };
+                number = string.Empty;
             }
 
-            if (!double.TryParse(number, NumberStyles.Float, Invariant, out var value))
+            if (number.Length > 0)
             {
                 return false;
             }
-
-            total += ch switch
-            {
-                's' => TimeSpan.FromSeconds(value),
-                'm' => TimeSpan.FromMinutes(value),
-                'h' => TimeSpan.FromHours(value),
-                _ => TimeSpan.MinValue,
-            };
-            if (total < TimeSpan.Zero)
-            {
-                return false;
-            }
-
-            number = string.Empty;
         }
 
-        if (number.Length > 0)
+        // "nan" and "infinity" parse as numbers, and huge values overflow TimeSpan: only finite, positive durations
+        // up to the limit are accepted (NaN fails the first comparison).
+        if (!(seconds > 0) || seconds > MaxDuration.TotalSeconds)
         {
             return false;
         }
 
-        duration = total;
-        return total > TimeSpan.Zero;
+        duration = TimeSpan.FromSeconds(seconds);
+        return true;
     }
 }

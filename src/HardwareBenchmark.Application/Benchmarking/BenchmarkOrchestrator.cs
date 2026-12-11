@@ -107,6 +107,7 @@ public sealed class BenchmarkOrchestrator
 
         TelemetryRecorder? telemetry = null;
         var results = new List<TestResult>();
+        var planOrder = new Dictionary<string, int>(StringComparer.Ordinal);
         var plans = new List<TestPlan>();
         var cancelled = false;
         ExecutionConditions? conditions = null;
@@ -158,6 +159,7 @@ public sealed class BenchmarkOrchestrator
 
                 foreach (var test in plan.Tests.Where(t => Selected(request, t.Definition)))
                 {
+                    planOrder.TryAdd(test.Definition.Id, planOrder.Count);
                     var availability = test.CheckAvailability(environment);
                     if (availability.IsSupported)
                     {
@@ -192,6 +194,10 @@ public sealed class BenchmarkOrchestrator
                 }
             }
         }
+
+        // Unsupported tests are recorded while the plans are built, the others when they run or are cancelled: list
+        // every test in plan order (stable sort), so that the reports do not start with the unsupported ones.
+        results = [.. results.OrderBy(r => planOrder.GetValueOrDefault(r.TestId, int.MaxValue))];
 
         progress?.Report(new BenchmarkProgress { Phase = BenchmarkPhase.Finishing, Message = "Computing scores", OverallFraction = 1, Elapsed = clock.Elapsed });
         conditions.PowerAtEnd = SafeRead(_hardware.ReadPowerState, null);

@@ -30,7 +30,7 @@ internal static class MonitorCommand
         {
             if (r.GetValueOrDefault<string?>() is { } text && !Formats.TryParseDuration(text, out _))
             {
-                r.AddError("--duration must be a positive duration such as 30s, 5m or 1h.");
+                r.AddError("--duration must be a positive duration of at most 30 days, such as 30s, 5m or 1h.");
             }
         });
         var csv = new Option<bool>("--csv") { Description = "Print every sensor as CSV on stdout (one row per sample; invariant number format)." };
@@ -67,7 +67,7 @@ internal static class MonitorCommand
 
             if (asCsv)
             {
-                Console.Out.WriteLine(string.Join(",", new[] { "timestamp", "elapsed_s" }.Concat(sensors.Select(s => Csv($"{s.Name} ({s.Unit})")))));
+                Console.Out.WriteLine(string.Join(",", new[] { "timestamp", "elapsed_s" }.Concat(sensors.Select(s => Csv($"{Formats.SensorLabel(s)} ({s.Unit})")))));
             }
             else
             {
@@ -109,7 +109,7 @@ internal static class MonitorCommand
                     ["Sensor", "Current", "Min", "Max", "Average", "Unit", "Samples"],
                     sensors.Select((s, i) => (s, statistics: monitoring.GetStatistics(i))).Where(x => x.statistics.HasValue).Select(x => (IReadOnlyList<string>)
                     [
-                        x.s.Name,
+                        Formats.SensorLabel(x.s),
                         Formats.Measurement(x.statistics.Current),
                         Formats.Measurement(x.statistics.Min),
                         Formats.Measurement(x.statistics.Max),

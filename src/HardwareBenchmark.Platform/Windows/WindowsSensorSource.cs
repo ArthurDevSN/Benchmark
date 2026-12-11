@@ -299,6 +299,7 @@ public sealed unsafe class WindowsSensorSource : ISensorSource
     private sealed class PdhQuery : IDisposable
     {
         private readonly Dictionary<nint, (nint Buffer, uint Size)> _buffers = [];
+        private readonly Dictionary<nint, (nint Buffer, uint Size)> _rawBuffers = [];
         private nint _handle;
 
         private PdhQuery(nint handle)
@@ -342,10 +343,45 @@ public sealed unsafe class WindowsSensorSource : ISensorSource
             return default;
         }
 
+        /// <summary>
+        /// Raw values of a wildcard counter; valid until the next call for the same counter. Unlike formatted values,
+        /// they exist after a single collection, and one instance that cannot be computed does not hide the others.
+        /// </summary>
+        public ReadOnlySpan<WindowsNative.PdhRawCounterItem> ReadRaw(nint counter)
+        {
+            var (buffer, size) = _rawBuffers.GetValueOrDefault(counter);
+            for (var attempt = 0; attempt < 4; attempt++)
+            {
+                var required = size;
+                var status = WindowsNative.PdhGetRawCounterArray(counter, ref required, out var count, (void*)buffer);
+                if (status == 0)
+                {
+                    return new ReadOnlySpan<WindowsNative.PdhRawCounterItem>((void*)buffer, (int)count);
+                }
+
+                if (status != WindowsNative.PdhMoreData || required <= size)
+                {
+                    return default;
+                }
+
+                NativeMemory.Free((void*)buffer);
+                size = required + (required / 2);
+                buffer = (nint)NativeMemory.Alloc(size);
+                _rawBuffers[counter] = (buffer, size);
+            }
+
+            return default;
+        }
+
+        /// <summary>
+        /// Instance names of a wildcard counter, from its raw values: a rate counter ("% Processor Time", "Disk Read
+        /// Bytes/sec") has no formatted value before the second collection (PDH_CSTATUS_INVALID_DATA, no items), so
+        /// the formatted array would list no instance right after the first collection.
+        /// </summary>
         public List<string> InstanceNames(nint counter)
         {
             var names = new List<string>();
-            foreach (var item in Read(counter))
+            foreach (var item in ReadRaw(counter))
             {
                 names.Add(new string(item.Name));
             }
@@ -361,12 +397,13 @@ public sealed unsafe class WindowsSensorSource : ISensorSource
                 _handle = 0;
             }
 
-            foreach (var (buffer, _) in _buffers.Values)
+            foreach (var (buffer, _) in _buffers.Values.Concat(_rawBuffers.Values))
             {
                 NativeMemory.Free((void*)buffer);
             }
 
             _buffers.Clear();
+            _rawBuffers.Clear();
         }
     }
 
@@ -382,6 +419,11 @@ public sealed unsafe class WindowsSensorSource : ISensorSource
         private readonly int _averageFrequency;
         private readonly int[] _coreFrequencies;
         private readonly double[] _performanceByCore;
+
+        // Raw "% Processor Time" values of the previous collection: one slot per core, then "_Total".
+        private readonly long[] _idle;
+        private readonly long[] _timeBase;
+        private readonly bool[] _hasPrevious;
         private double _totalPerformance = double.NaN;
 
         public CpuGroup(PdhQuery query, nint time, nint? performance, nint? frequency, string[] instances, int total, int[] cores, int averageFrequency, int[] coreFrequencies)
@@ -397,6 +439,12 @@ public sealed unsafe class WindowsSensorSource : ISensorSource
             _averageFrequency = averageFrequency;
             _coreFrequencies = coreFrequencies;
             _performanceByCore = new double[instances.Length];
+            _idle = new long[instances.Length + 1];
+            _timeBase = new long[instances.Length + 1];
+            _hasPrevious = new bool[instances.Length + 1];
+
+            // The collection made while the sensors were set up is the reference of the first sample.
+            ReadUsage(default);
         }
 
         public override void Read(Span<double> values)
@@ -406,24 +454,7 @@ public sealed unsafe class WindowsSensorSource : ISensorSource
                 return;
             }
 
-            foreach (var item in _query.Read(_time))
-            {
-                if (!IsValid(item.Value))
-                {
-                    continue;
-                }
-
-                var name = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(item.Name);
-                if (name.SequenceEqual("_Total"))
-                {
-                    values[_total] = Math.Clamp(item.Value.DoubleValue, 0, 100);
-                }
-                else if (IndexOf(name) is var index and >= 0)
-                {
-                    values[_cores[index]] = Math.Clamp(item.Value.DoubleValue, 0, 100);
-                }
-            }
-
+            ReadUsage(values);
             if (_performance is not { } performance || _frequency is not { } frequency || _averageFrequency < 0)
             {
                 return;
@@ -466,6 +497,42 @@ public sealed unsafe class WindowsSensorSource : ISensorSource
                 {
                     values[_coreFrequencies[index]] = item.Value.DoubleValue * _performanceByCore[index] / 100;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Usage of each core and of "_Total", computed from the raw values (<see cref="ProcessorTime"/>): a value PDH
+        /// rejects for one instance neither hides the others nor leaves a gap.
+        /// </summary>
+        private void ReadUsage(Span<double> values)
+        {
+            foreach (var item in _query.ReadRaw(_time))
+            {
+                if (item.Value.CStatus is not (0 or 1)) // PDH_CSTATUS_VALID_DATA / NEW_DATA
+                {
+                    continue;
+                }
+
+                var name = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(item.Name);
+                var slot = name.SequenceEqual("_Total") ? _instances.Length : IndexOf(name);
+                if (slot < 0)
+                {
+                    continue;
+                }
+
+                if (_hasPrevious[slot])
+                {
+                    if (ProcessorTime.Percent(_idle[slot], _timeBase[slot], item.Value.FirstValue, item.Value.SecondValue) is not { } usage)
+                    {
+                        continue; // the time base did not advance: keep the older reference
+                    }
+
+                    values[slot == _instances.Length ? _total : _cores[slot]] = usage;
+                }
+
+                _idle[slot] = item.Value.FirstValue;
+                _timeBase[slot] = item.Value.SecondValue;
+                _hasPrevious[slot] = true;
             }
         }
 

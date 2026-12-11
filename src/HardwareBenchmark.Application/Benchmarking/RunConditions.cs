@@ -57,7 +57,10 @@ public static class RunConditions
                 $"Background CPU load was {backgroundLoad:F0} % before the run: close other applications for repeatable results."));
         }
 
-        if (hardware.System.IsVirtualMachine == true || hardware.Cpu.Hypervisor is not null)
+        // The provider's verdict comes first: a hypervisor is also present on a physical Windows machine with Hyper-V
+        // or virtualization-based security, which runs as the root partition and is not a guest. The hypervisor alone
+        // decides only when the provider could not tell.
+        if (hardware.System.IsVirtualMachine ?? hardware.Cpu.Hypervisor is not null)
         {
             var hypervisor = hardware.Cpu.Hypervisor is { } name ? $" ({name})" : string.Empty;
             warnings.Add($"Running in a virtual machine{hypervisor}: results depend on the host and on other guests.");

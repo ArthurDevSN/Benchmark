@@ -1,7 +1,7 @@
 # Relatório de testes
 
-Atualizado em 2026-12-11. Tudo o que está marcado como executado foi executado neste ambiente. O que não foi
-executado aparece como tal.
+Atualizado em 2026-12-11. As §1 a §7 descrevem a etapa no Linux, e a §8, a execução no Windows. Tudo o que está
+marcado como executado foi executado no ambiente da seção correspondente. O que não foi executado aparece como tal.
 
 ## 1. Ambiente
 
@@ -68,6 +68,9 @@ das execuções da suíte nesta etapa foi este:
 | `Stress.StressNoticeTests` | 8 | unidade | Avisos e recusas da política de segurança registrados em inglês e traduzidos (duração mínima/máxima, estado térmico, bateria) |
 | `Export.ReportDetailsTests` | 6 | exportação | Nomes de métricas, séries, CSV de métricas secundárias, eixo log no HTML, texto PDF |
 | `SensorNameTests` | 11 | unidade | Tradução dos nomes de sensores conhecidos, mantendo os nomes de plataforma |
+| `Benchmarking.RunConditionsTests` | 6 | regressão / unidade | Aviso de máquina virtual: vale o veredito do provedor, e o hipervisor só decide quando o provedor não sabe (a partição raiz do Hyper-V não é VM) |
+| `Benchmarking.OrchestratorOrderTests` | 2 | regressão / orquestração | Resultados na ordem do plano, com os testes não suportados e os cancelados no lugar deles |
+| `Platform.ProcessorTimeTests` | 7 | regressão / unidade | Uso da CPU no Windows calculado dos valores brutos do PDH: fórmula do contador, valores que o PDH rejeita (medidos num processador híbrido) limitados a 0–100 %, intervalo em que o relógio não avançou |
 | `Runtime.WorkerGroupTests` | 3 | regressão / concorrência | Intervalo medido nunca menor que o trabalho, mesmo com a CPU sobrecarregada e a thread que coordena suspensa (defeito da §6); intervalo do primeiro início ao último fim entre vários *workers*; erro de um *worker* repassado sem inutilizar o grupo |
 | `Cpu.CapabilityTests` | 4 | capacidade | Flags de ISA = `System.Runtime.Intrinsics`; cada teste de CPU é suportado ou explica por quê, nos 3 modos |
 | `Storage.StorageSafetyTests` | 4 | segurança / cancelamento | Disco real: nenhum arquivo deixado ao terminar ou ao cancelar; arquivo pessoal intacto (hash e data); arquivos alheios nunca apagados (só sobras antigas com o prefixo do app); orçamento de escrita respeitado; tamanho mínimo e reserva de espaço |
@@ -78,6 +81,9 @@ das execuções da suíte nesta etapa foi este:
 | `Benchmarking.OrchestratorTests` | 3 | integração / cancelamento | Execução real (provedor Linux, motor, pontuação calibrada): valores validados, pontuação parcial correta, hash; cancelamento após o 1º teste mantém o concluído e marca o resto; armazenamento cancelado não deixa arquivo |
 | `Cli.CliTests` | 9 | integração (processo) | `hardwarebenchmark` como processo separado: `compare` (JSON, +20 % conferido), recusa de arquivo modificado (código 5) e `--allow-modified`, `info --json` sem nome do computador, `run` real com `--no-save` (nada no histórico), códigos de saída de uso inválido (2) e stress curto recusado (1). Se a ferramenta não terminar em 3 min, a falha mostra a saída e o fim do log dela |
 | `Ui.ScreenTests` | 3 | UI headless | Aplicação real com renderização Skia (Avalonia Headless): as 12 telas abrem, encontram sua *view* e renderizam; layout compacto em janela estreita; idioma (pt-BR/en) e tema (escuro/claro) aplicados na hora |
+
+As classes `Benchmarking.RunConditionsTests`, `Benchmarking.OrchestratorOrderTests` e `Platform.ProcessorTimeTests`
+foram criadas na execução do Windows (§8.4) e não entram na contagem da §3.
 
 Os dublês de teste (Moq e classes *fake*) existem somente nos projetos de teste. O código de produção não contém
 dados simulados.
@@ -237,8 +243,99 @@ Como a forma de marcar o tempo mudou, as referências do HBS-1 foram medidas de 
 
 | Item | Motivo |
 |---|---|
-| Windows e macOS | Não há máquinas Windows/macOS neste ambiente. O código compila (mesmo TFM), mas não foi executado nessas plataformas. |
+| Windows | Executado depois, num notebook (§8). O que ficou de fora lá está na §8.5. |
+| macOS | Não há máquina macOS. O código compila (mesmo TFM), mas não foi executado. |
 | Android e iOS | Sem SDK Android e sem macOS. Há apenas a verificação de tipos (§5); nada foi executado em aparelho ou emulador. |
-| GPU de hardware | A VM não tem GPU. O motor gráfico só foi exercitado com llvmpipe, que é corretamente detectado como software e nunca pontuado. |
-| Sensores térmicos e de energia | A VM não expõe sensores. A lógica de parada por temperatura foi testada com sensores simulados (§3.1). |
-| Empacotamento (MSI/MSIX, DMG, AppImage/DEB, APK/AAB, IPA) | Pendente (ROADMAP). |
+| GPU de hardware | A VM não tem GPU: no Linux, o motor gráfico só foi exercitado com llvmpipe, que é corretamente detectado como software e nunca pontuado. No Windows, ele rodou numa GPU NVIDIA via WGL (§8). GPUs AMD e Intel não foram exercitadas. |
+| Sensores térmicos e de energia | A VM não expõe sensores. No Windows, foram lidos os sensores da GPU NVIDIA (NVML), mas não há temperatura da CPU sem driver de kernel. A lógica de parada por temperatura foi testada só com sensores simulados (§3.1). |
+| Empacotamento (MSI/MSIX, DMG, AppImage/DEB, APK/AAB, IPA) | Pendente. |
+
+## 8. Execução no Windows
+
+Em 2026-12-11, depois da etapa no Linux, o projeto foi compilado, testado e executado num notebook com Windows. A
+execução revelou sete defeitos, todos corrigidos (§8.4).
+
+### 8.1 Ambiente
+
+| Item | Valor |
+|---|---|
+| Máquina | Notebook com Intel Core Ultra 9 275HX (24 núcleos: 8 P + 16 E, sem AVX-512), 31,4 GiB de DDR5-6400 e SSD NVMe de 954 GiB (NTFS) |
+| GPU | NVIDIA GeForce RTX 5070 Laptop (dedicada) e Intel Graphics (integrada). Os testes de GPU usaram o OpenGL 4.6 *core* da NVIDIA via WGL |
+| Sensores | PDH (CPU, disco e GPU), NVML (temperatura, potência e *clock* da GPU NVIDIA) e bateria. Não há temperatura da CPU: o Windows não a oferece sem driver de kernel |
+| Sistema | Windows 11 Home 26H2 (build 26300.10251), x64, com Hyper-V ou VBS ativo (o sistema roda na partição raiz) |
+| .NET | SDK 10.0.405, runtime 10.0.16 |
+
+### 8.2 Build e testes
+
+```bash
+dotnet build HardwareBenchmark.Desktop.slnf -c Release -p:ContinuousIntegrationBuild=true
+dotnet test HardwareBenchmark.Desktop.slnf -c Release -p:ContinuousIntegrationBuild=true
+```
+
+O build terminou com 0 avisos e 0 erros, antes e depois das correções. A execução final dos testes:
+
+| Projeto | Testes | Resultado | Duração |
+|---|---:|---|---:|
+| HardwareBenchmark.UnitTests | 97 | ✅ 97 aprovados | 9 s |
+| HardwareBenchmark.EngineTests | 70 | ✅ 62 aprovados, 8 ignorados | 33 s |
+| HardwareBenchmark.IntegrationTests | 37 | ✅ 37 aprovados | 12 s |
+| **Total** | **204** | ✅ **196 aprovados, 0 falhas, 8 ignorados** | |
+
+Os 8 testes ignorados dependem do que esta máquina não oferece:
+
+- os 7 casos OpenGL ES de `GpuLiveTests.Scene_RendersTheSameFrameTwice_AndCoversTheImage`, porque os drivers do
+  Windows não expõem OpenGL ES;
+- `GpuLiveTests.SoftwareRenderer_IsRefusedUnlessAllowed`, que só roda quando o contexto é um renderizador por software.
+  Aqui, o contexto é o driver da NVIDIA.
+
+Antes das correções, a primeira execução (189 testes) teve 1 falha:
+`OrchestratorTests.Cancelling_StopsPromptly_KeepsCompletedTests_AndMarksTheRest`, causada pelo defeito 1 da §8.4. Os 15
+testes a mais vieram das correções.
+
+Os heads móveis também foram verificados:
+
+- A verificação de tipos da §5 (`scripts/mobile-typecheck.sh --no-incremental`, no Git Bash) terminou com 0 avisos e
+  0 erros nos dois heads.
+- O head iOS também compilou com `dotnet build`. O head Android não compilou, porque o *workload* Android desta máquina
+  está incompleto (erro NETSDK1147): os manifestos de *workload* não correspondem aos pacotes Android instalados. O
+  problema é do ambiente, não do projeto, e se resolve com `dotnet workload repair` num terminal de administrador ou
+  com o reparo do Visual Studio.
+
+### 8.3 Execuções reais
+
+| Comando | Resultado |
+|---|---|
+| `info` | CPU com núcleos P/E e caches; as 2 GPUs com Direct3D 12 (*feature level* 12_2) e DXR (1.2 na NVIDIA, 1.1 na Intel); contexto OpenGL 4.6 *core* da NVIDIA via WGL, classificado como *hardware*; RAM com o módulo (WMI); NVMe; placa-mãe e UEFI; 2 telas com taxa de atualização; bateria com saúde e ciclos; plano e modo de energia; "Virtual machine: no" |
+| `run cpu --preset quick --no-save` | *Completed* em 23 s: os 24 testes portáveis (12 de 1 thread e 12 multi-thread) validados; caminhos acelerados SSE + FMA3, AVX2 + FMA3, AES-NI e SHA-256 do sistema; AVX-512 marcado como não suportado, no lugar dele no plano |
+| `run cpu --filter cpu.mt.integer --pin-threads --json` | *Completed*, validação *Passed* e `threadAffinity: true` (`SetThreadAffinityMask`) |
+| `run gpu memory storage --preset quick --no-save --storage-path … --storage-size-mib 64` | *Completed* em 1 min 27 s: 10 testes de GPU na NVIDIA (7 cenas, 2 de *compute* e a transferência), 11 de memória e 9 de armazenamento; nenhum arquivo deixado no alvo |
+| `run storage --filter storage.seq.read --json` | *Completed*, com `cacheBypass` = `FILE_FLAG_NO_BUFFERING`; nenhum arquivo deixado |
+| `stress cpu --duration 1 --no-save` | *Completed* (1 min), 0 erros de cálculo, veredito *PerformanceDegradation*: 75,9 % da vazão inicial, com a frequência média caindo de 4,0 para 3,0 GHz. Sem sensor de temperatura da CPU, o limite de 10 min foi aplicado |
+| `monitor --duration 8s` | 63 sensores: uso e frequência de cada núcleo (24 + 24), disco (leitura, escrita e atividade), GPUs identificadas pelo nome (PDH e NVML), memória e bateria; 9 de 9 amostras em todos os sensores de uso |
+
+O aplicativo desktop abriu e ficou estável por 15 s, com o histórico SQLite criado e só mensagens informativas no log. As
+telas não foram percorridas à mão.
+
+### 8.4 Defeitos encontrados e corrigidos
+
+| # | Defeito | Efeito | Correção | Verificação |
+|---|---|---|---|---|
+| 1 | Os testes não suportados entravam na lista de resultados durante o planejamento, antes dos que rodam | Os relatórios começavam pelos testes não suportados, fora da ordem do plano. O teste de integração de cancelamento falhava em qualquer CPU sem AVX-512 (no Linux, passava porque o host tinha AVX-512) | `BenchmarkOrchestrator` ordena os resultados pela ordem do plano (ordenação estável) | `Benchmarking.OrchestratorOrderTests` (2 testes novos, que falham sem a correção); `OrchestratorTests`, 3 de 3 |
+| 2 | Os nomes das instâncias PDH vinham do array formatado, que fica vazio depois de uma única coleta nos contadores de taxa (`PDH_CSTATUS_INVALID_DATA`) | No Windows, faltavam o uso e a frequência de cada núcleo e todos os sensores de disco | Nomes lidos dos valores brutos (`PdhGetRawCounterArray`), que existem desde a primeira coleta | `monitor`: 24 núcleos com uso e frequência, e leitura, escrita e atividade do disco 0 (C:) |
+| 3 | O Windows credita o tempo ocioso em *ticks* de 15,625 ms: um núcleo que acorda pode creditar mais ociosidade do que o intervalo durou, ou devolver um *tick*. O PDH rejeita esses valores e, quando isso atinge o `_Total`, o array formatado falha inteiro | Nesta máquina ociosa, cada núcleo perdia parte das amostras de uso, e o uso total sumia em cerca de 1 amostra em 4, junto com todos os núcleos. A carga de fundo registrada antes de uma execução podia sair como indisponível | Uso calculado instância por instância a partir dos valores brutos, com a fórmula do contador limitada a 0–100 % (`ProcessorTime`) | Fórmula idêntica à do PDH nos 168 valores que ele aceitou numa sonda; `Platform.ProcessorTimeTests` (7 casos novos, com os valores medidos); `monitor` de 8 s: 9 de 9 amostras em todos os sensores de uso (antes, de 2 a 4 de 4 por núcleo) |
+| 4 | A condição de execução considerava qualquer hipervisor uma VM, acima do veredito do provedor | Aviso falso "Running in a virtual machine" em máquina física com Hyper-V ou VBS (partição raiz) | Vale o veredito do provedor; o hipervisor só decide quando o provedor não sabe | `Benchmarking.RunConditionsTests` (6 casos novos; o da partição raiz falha sem a correção) |
+| 5 | `--duration` (o mesmo analisador em `monitor` e `stress`) aceitava `nan`, `1e20` e `2000h` | O comando terminava com exceção não tratada (`ArgumentException`, `OverflowException` e `ArgumentOutOfRangeException`) | Duração validada: positiva e de no máximo 30 dias | `monitor` com os três valores e `stress` com `nan` e `1e20`: erro de uso (código 2) com mensagem |
+| 6 | A CLI formatava parte dos números na cultura do sistema | Em pt-BR, separadores decimais misturados na mesma saída (`7.7 GiB` e `87,7 Wh`) | Saída da CLI na cultura invariante. O idioma padrão dos relatórios continua seguindo a cultura de interface | `info` em pt-BR: `87.7 of 90 Wh`, como os demais números |
+| 7 | Sensores de mesmo nome em dispositivos diferentes, como o uso das duas GPUs | Linhas indistinguíveis nas tabelas de `info` e `monitor` e no cabeçalho do CSV | Rótulo com o dispositivo quando o nome não o contém, como a UI já fazia | `monitor`: "GPU usage — NVIDIA GeForce RTX 5070 Laptop GPU" e "GPU usage — Intel(R) Graphics" |
+
+### 8.5 Não executado no Windows
+
+| Item | Motivo |
+|---|---|
+| Telas do aplicativo desktop | Só a abertura e 15 s de estabilidade: nenhuma tela foi percorrida à mão. O teste de UI headless da §3.1 passou. |
+| `stress memory`, `stress combined` e `stress gpu` | Não executados pela CLI. A carga de estresse da GPU rodou no teste automatizado `GpuLiveTests.StressWorkload_RendersAndVerifiesFrames`. |
+| `compare`, `history` e `import` | Não executados à mão. `compare` e `history` rodaram nos testes de integração (`CliTests`), e a importação em `ExportImportTests`. |
+| OpenGL ES e renderizador por software | Indisponíveis nesta máquina: são os 8 testes ignorados da §8.2. |
+| GPU integrada Intel | Os testes de GPU rodaram na NVIDIA. |
+| Temperatura e potência da CPU | O Windows não tem interface documentada em modo usuário para elas. A parada por temperatura da CPU continua testada só com sensores simulados. |
+| Empacotamento (MSI/MSIX, ZIP) | Pendente, como na §7. |

@@ -90,6 +90,25 @@ internal static unsafe partial class WindowsNative
         public PdhFmtCounterValue Value;
     }
 
+    /// <summary>PDH_RAW_COUNTER (TimeStamp is a FILETIME: two DWORDs).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PdhRawCounter
+    {
+        public uint CStatus;
+        public uint TimeStampLow;
+        public uint TimeStampHigh;
+        public long FirstValue;
+        public long SecondValue;
+        public uint MultiCount;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PdhRawCounterItem
+    {
+        public char* Name;
+        public PdhRawCounter Value;
+    }
+
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GlobalMemoryStatusEx(ref MemoryStatusEx buffer);
@@ -153,6 +172,10 @@ internal static unsafe partial class WindowsNative
 
     [LibraryImport("pdh.dll", EntryPoint = "PdhGetFormattedCounterArrayW")]
     public static partial uint PdhGetFormattedCounterArray(nint counter, uint format, ref uint bufferSize, out uint itemCount, void* itemBuffer);
+
+    /// <summary>Raw values of a wildcard counter: unlike formatted values, available after a single collection.</summary>
+    [LibraryImport("pdh.dll", EntryPoint = "PdhGetRawCounterArrayW")]
+    public static partial uint PdhGetRawCounterArray(nint counter, ref uint bufferSize, out uint itemCount, void* itemBuffer);
 
     [LibraryImport("pdh.dll")]
     public static partial uint PdhCloseQuery(nint query);

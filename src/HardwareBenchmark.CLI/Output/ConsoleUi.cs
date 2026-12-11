@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace HardwareBenchmark.Cli.Output;
@@ -19,6 +20,11 @@ internal static class ConsoleUi
 
     public static void Initialize()
     {
+        // The output is English with invariant numbers (see Formats): interpolated text must not mix in the decimal
+        // separator of the system's regional format ("7.7 GiB" next to "87,7 Wh"). The UI culture is kept: it picks
+        // the default language of HTML and PDF reports.
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         try
         {
             Console.OutputEncoding = Encoding.UTF8;

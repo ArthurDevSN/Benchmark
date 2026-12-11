@@ -218,7 +218,7 @@ internal static class InfoCommand
         ConsoleUi.Heading($"Sensors ({monitoring.Sensors.Count})");
         var latest = monitoring.Latest;
         ConsoleUi.Table(["Sensor", "Value", "Unit", "Source"],
-            monitoring.Sensors.Select((s, i) => (IReadOnlyList<string>)[s.Name, latest is null || double.IsNaN(latest[i]) ? "-" : Formats.Measurement(latest[i]), s.Unit, s.Source]),
+            monitoring.Sensors.Select((s, i) => (IReadOnlyList<string>)[Formats.SensorLabel(s), latest is null || double.IsNaN(latest[i]) ? "-" : Formats.Measurement(latest[i]), s.Unit, s.Source]),
             new HashSet<int> { 1 });
         var overhead = monitoring.Overhead;
         ConsoleUi.Line($"  Sampling cost: {overhead.AverageSampleMilliseconds:0.###} ms per sample ({overhead.PercentOfOneCore:0.###} % of one core at {overhead.Interval.TotalMilliseconds:0} ms).");
