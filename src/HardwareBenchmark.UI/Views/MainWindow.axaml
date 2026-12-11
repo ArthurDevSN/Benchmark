@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+        xmlns:v="using:HardwareBenchmark.UI.Views"
+        x:Class="HardwareBenchmark.UI.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="HardwareBenchmark"
+        Width="1280" Height="840"
+        MinWidth="360" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource PageBackgroundBrush}">
+  <v:MainView />
+</Window>

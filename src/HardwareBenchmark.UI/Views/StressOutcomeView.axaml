@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.StressOutcomeView"
+             x:DataType="vm:StressOutcomeViewModel">
+  <!-- Verdict of a stress test with the evidence it is based on. -->
+  <StackPanel Spacing="16">
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBlock Classes="h2" Text="{l:Tr stress.verdict}" VerticalAlignment="Center" />
+          <c:StatusBadge Kind="{Binding VerdictKind}" Text="{Binding Verdict}" />
+        </StackPanel>
+        <TextBlock Classes="wrap" Text="{Binding VerdictDescription}" />
+        <SelectableTextBlock Classes="wrap" Text="{Binding AbortReason}" IsVisible="{Binding HasAbortReason}" FontWeight="SemiBold" />
+        <StackPanel Spacing="2" IsVisible="{Binding HasEvidence}" Margin="0,4,0,0">
+          <TextBlock Classes="h3" Text="{l:Tr stress.evidence}" />
+          <ItemsControl ItemsSource="{Binding Evidence}" ItemTemplate="{StaticResource BulletTemplate}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <c:AdaptiveGrid MinColumnWidth="340" MaxColumns="3" IsMasonry="True">
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="{l:Tr stress.summary}" />
+          <ItemsControl ItemsSource="{Binding Summary}" />
+        </StackPanel>
+      </Border>
+      <ItemsControl ItemsSource="{Binding Workloads}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="16" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="{l:Tr stress.safetyLimits}" />
+          <ItemsControl ItemsSource="{Binding SafetyLimits}" ItemTemplate="{StaticResource BulletTemplate}" />
+        </StackPanel>
+      </Border>
+    </c:AdaptiveGrid>
+
+    <ItemsControl ItemsSource="{Binding Charts}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <c:AdaptiveGrid MinColumnWidth="380" MaxColumns="2" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ChartModel">
+          <Border Classes="card">
+            <ContentControl Content="{Binding}" />
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

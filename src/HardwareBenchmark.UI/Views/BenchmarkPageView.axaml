@@ -1,0 +1,211 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:s="using:HardwareBenchmark.UI.Styles"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.BenchmarkPageView"
+             x:DataType="vm:BenchmarkPageViewModel">
+  <!-- Screen of a benchmark category (CPU, GPU, memory, storage): plan, options, run with live results, latest results. -->
+  <ScrollViewer>
+    <StackPanel Classes="page">
+      <TextBlock Classes="muted wrap" Text="{Binding Description}" />
+
+      <Border Classes="message error" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Error}" />
+      </Border>
+      <Border Classes="message error" IsVisible="{Binding Session.LastError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Session.LastError}" />
+      </Border>
+      <Border Classes="message info" IsVisible="{Binding Session.LastNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Session.LastNotice}" />
+      </Border>
+
+      <c:AdaptiveGrid MinColumnWidth="400" MaxColumns="2" IsMasonry="True">
+        <!-- Run and options -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="h2" Text="{l:Tr bench.options}" />
+            <StackPanel Spacing="4">
+              <TextBlock Classes="small muted" Text="{l:Tr dash.mode}" />
+              <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" MinWidth="200" IsEnabled="{Binding !Session.IsRunning}" />
+            </StackPanel>
+
+            <!-- Options of the category (the content is this page's view model; the template is chosen by its type). -->
+            <ContentControl Content="{Binding}" IsEnabled="{Binding !Session.IsRunning}">
+              <ContentControl.DataTemplates>
+                <DataTemplate DataType="vm:CpuPageViewModel">
+                  <StackPanel Spacing="10">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="small muted" Text="{l:Tr cpu.threads}" />
+                      <ComboBox ItemsSource="{Binding ThreadOptions}" SelectedItem="{Binding SelectedThreads}" MinWidth="200" />
+                      <TextBlock Classes="small muted wrap" Text="{l:Tr cpu.threadsHelp}" />
+                    </StackPanel>
+                    <ToggleSwitch IsChecked="{Binding PinThreads}" OnContent="{l:Tr cpu.pinThreads}" OffContent="{l:Tr cpu.pinThreads}" />
+                    <TextBlock Classes="small muted wrap" Text="{l:Tr cpu.pinThreadsHelp}" />
+                  </StackPanel>
+                </DataTemplate>
+
+                <DataTemplate DataType="vm:GpuPageViewModel">
+                  <StackPanel Spacing="10">
+                    <Border Classes="message error" IsVisible="{Binding !HasGraphicsEngine}">
+                      <TextBlock Classes="wrap" Text="{l:Tr gpu.noEngine}" />
+                    </Border>
+                    <WrapPanel Classes="toolbar">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="small muted" Text="{l:Tr gpu.preset}" />
+                        <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" MinWidth="160" />
+                      </StackPanel>
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="small muted" Text="{l:Tr gpu.resolution}" />
+                        <ComboBox ItemsSource="{Binding Resolutions}" SelectedItem="{Binding SelectedResolution}" MinWidth="200" />
+                      </StackPanel>
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="small muted" Text="{l:Tr gpu.api}" />
+                        <ComboBox ItemsSource="{Binding Apis}" SelectedItem="{Binding SelectedApi}" MinWidth="160" />
+                      </StackPanel>
+                    </WrapPanel>
+                    <TextBlock Classes="small muted wrap" Text="{l:Tr gpu.notScoredConfiguration}" IsVisible="{Binding !IsScoredConfiguration}" />
+                    <ToggleSwitch IsChecked="{Binding AllowSoftwareRenderer}" OnContent="{l:Tr gpu.allowSoftware}" OffContent="{l:Tr gpu.allowSoftware}" />
+                    <TextBlock Classes="small muted wrap" Text="{l:Tr gpu.allowSoftwareHelp}" />
+                    <Border Classes="message warning" IsVisible="{Binding HasRendererWarning}">
+                      <TextBlock Classes="wrap" Text="{Binding RendererWarning}" />
+                    </Border>
+                    <Border Classes="tile" IsVisible="{Binding Graphics, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Classes="h3" Margin="0,0,8,0" DataContext="{Binding Graphics}" x:DataType="vm:InfoSection" Text="{Binding Title}" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <c:StatusBadge Kind="{Binding RendererStatus}" Text="{Binding RendererClass}" IsVisible="{Binding RendererClass, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <Button Classes="flat" Command="{Binding RefreshGraphicsCommand}" ToolTip.Tip="{l:Tr common.refresh}" AutomationProperties.Name="{l:Tr common.refresh}">
+                              <Path Classes="icon" Data="{x:Static s:Icons.Refresh}" Width="16" Height="16" />
+                            </Button>
+                          </StackPanel>
+                        </Grid>
+                        <StackPanel Spacing="6" DataContext="{Binding Graphics}" x:DataType="vm:InfoSection">
+                          <ItemsControl ItemsSource="{Binding Rows}" />
+                          <TextBlock Classes="small muted wrap" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </DataTemplate>
+
+                <DataTemplate DataType="vm:MemoryPageViewModel">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="wrap" Text="{Binding MemoryStatus}" IsVisible="{Binding MemoryStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="small muted wrap" Text="{l:Tr memory.help}" />
+                  </StackPanel>
+                </DataTemplate>
+
+                <DataTemplate DataType="vm:StoragePageViewModel">
+                  <StackPanel Spacing="10">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="small muted" Text="{l:Tr storage.folder}" />
+                      <SelectableTextBlock Classes="wrap" Text="{Binding EffectiveFolder}" />
+                      <TextBlock Classes="small muted wrap" Text="{Binding TargetInfo}" IsVisible="{Binding TargetInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <WrapPanel Classes="toolbar" Margin="0,4,0,0">
+                        <Button Classes="action" Command="{Binding BrowseCommand}" IsVisible="{Binding CanPickFolder}">
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Classes="icon" Data="{x:Static s:Icons.Folder}" />
+                            <TextBlock Text="{l:Tr storage.chooseFolder}" />
+                          </StackPanel>
+                        </Button>
+                        <Button Classes="action" Command="{Binding ResetTargetCommand}" IsVisible="{Binding HasCustomTarget}" Content="{l:Tr storage.useDefault}" />
+                      </WrapPanel>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="small muted" Text="{l:Tr storage.fileSize}" />
+                      <ComboBox ItemsSource="{Binding FileSizes}" SelectedItem="{Binding SelectedFileSize}" MinWidth="200" />
+                    </StackPanel>
+                    <ToggleSwitch IsChecked="{Binding DirectIo}" OnContent="{l:Tr storage.directIo}" OffContent="{l:Tr storage.directIo}" />
+                    <TextBlock Classes="small muted wrap" Text="{l:Tr storage.directIoHelp}" />
+                    <Border Classes="message info">
+                      <TextBlock Classes="wrap" Text="{l:Tr storage.safety}" />
+                    </Border>
+                  </StackPanel>
+                </DataTemplate>
+              </ContentControl.DataTemplates>
+            </ContentControl>
+
+            <Button Classes="accent action" HorizontalAlignment="Left" Command="{Binding RunCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{x:Static s:Icons.Play}" />
+                <TextBlock Text="{l:Tr bench.run}" />
+              </StackPanel>
+            </Button>
+            <TextBlock Classes="small muted wrap" Text="{l:Tr bench.busyElsewhere}" IsVisible="{Binding IsBusyElsewhere}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Plan -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <TextBlock Classes="h2" Text="{l:Tr bench.plan}" />
+                <TextBlock Classes="small muted wrap" Text="{Binding PlanSummary}" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="flat" Command="{Binding RefreshPlanCommand}" VerticalAlignment="Top" ToolTip.Tip="{l:Tr common.refresh}" AutomationProperties.Name="{l:Tr common.refresh}">
+                <Path Classes="icon" Data="{x:Static s:Icons.Refresh}" />
+              </Button>
+            </Grid>
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsPlanLoading}" />
+            <Border Classes="message" IsVisible="{Binding PlanNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Classes="wrap" Text="{Binding PlanNote}" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding Plan}" />
+          </StackPanel>
+        </Border>
+      </c:AdaptiveGrid>
+
+      <!-- Live results of the running measurement -->
+      <StackPanel Spacing="8" IsVisible="{Binding IsRunningHere}">
+        <TextBlock Classes="h2" Text="{l:Tr bench.live}" />
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock>
+              <Run Text="{Binding Session.CurrentTest}" FontWeight="SemiBold" />
+              <Run Text="  " />
+              <Run Text="{Binding Session.StepText}" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </TextBlock>
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Session.TestPercent}" />
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Session.OverallPercent}" />
+            <TextBlock Classes="small muted">
+              <Run Text="{Binding Session.OverallPercentText}" />
+              <Run Text=" · " />
+              <Run Text="{l:Tr run.elapsed}" />
+              <Run Text="{Binding Session.ElapsedText}" />
+              <Run Text=" · " />
+              <Run Text="{l:Tr run.remaining}" />
+              <Run Text="{Binding Session.RemainingText}" />
+            </TextBlock>
+            <Button Classes="action" HorizontalAlignment="Left" Command="{Binding Session.CancelCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon filled" Data="{x:Static s:Icons.Stop}" />
+                <TextBlock Text="{l:Tr common.cancel}" />
+              </StackPanel>
+            </Button>
+            <TextBlock Classes="small muted wrap" Text="{l:Tr bench.liveHelp}" />
+          </StackPanel>
+        </Border>
+        <ItemsControl ItemsSource="{Binding LiveResults}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="6" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- Latest results of this category -->
+      <StackPanel Spacing="8" IsVisible="{Binding HasResults}">
+        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !IsRunningHere}">
+          <TextBlock Classes="h2" Text="{l:Tr bench.latest}" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="chip" Command="{Binding OpenResultsCommand}" Content="{l:Tr bench.openRun}" />
+        </Grid>
+        <ContentControl Content="{Binding Results}" IsVisible="{Binding !IsRunningHere}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

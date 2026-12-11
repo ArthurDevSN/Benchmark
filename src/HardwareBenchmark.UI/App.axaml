@@ -1,0 +1,240 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:HardwareBenchmark.UI"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.App"
+             Name="HardwareBenchmark"
+             RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://HardwareBenchmark.UI/Styles/Theme.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- Bulleted text (warnings, evidence, limits). -->
+      <DataTemplate x:Key="BulletTemplate" x:DataType="x:String">
+        <Grid ColumnDefinitions="Auto,*" Margin="0,2">
+          <TextBlock Text="•" Margin="0,0,8,0" />
+          <SelectableTextBlock Grid.Column="1" Classes="wrap" Text="{Binding}" />
+        </Grid>
+      </DataTemplate>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <Fluent2Theme />
+    <StyleInclude Source="avares://HardwareBenchmark.UI/Styles/AppStyles.axaml" />
+  </Application.Styles>
+
+  <Application.DataTemplates>
+    <!-- Pages and composite view models (explicit table, no reflection). -->
+    <local:ViewLocator />
+
+    <!-- Item of a combo box: the title follows the interface language. -->
+    <DataTemplate DataType="vm:Choice">
+      <TextBlock Text="{Binding Title}" />
+    </DataTemplate>
+
+    <!-- Label and value. Unavailable values are dimmed; values can be selected and copied. -->
+    <DataTemplate DataType="vm:InfoRow">
+      <!-- No layout rounding: a wrapped label must get the width it was measured with, or its second line is cut. -->
+      <Grid ColumnDefinitions="2*,3*" Margin="0,3" UseLayoutRounding="False">
+        <TextBlock Classes="muted wrap" Text="{Binding Label}" Margin="0,0,12,0" />
+        <SelectableTextBlock Grid.Column="1" Classes="wrap" Classes.muted="{Binding IsUnavailable}" Text="{Binding Value}" />
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:InfoSection">
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="{Binding Title}" />
+          <ItemsControl ItemsSource="{Binding Rows}" />
+          <TextBlock Classes="small muted wrap" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
+    <!-- Chart with its title, note and table view (points listed as text). -->
+    <DataTemplate DataType="vm:ChartModel">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="h3" Text="{Binding Title}" />
+        <c:LineChart Height="220"
+                     Series="{Binding Series}"
+                     ReferenceLines="{Binding ReferenceLines}"
+                     XTitle="{Binding XTitle}"
+                     YTitle="{Binding YTitle}"
+                     LogX="{Binding LogX}"
+                     IncludeZero="{Binding IncludeZero}"
+                     YMaximum="{Binding YMaximum}"
+                     XWindow="{Binding XWindow}"
+                     XFormat="{Binding XFormat}"
+                     YFormat="{Binding YFormat}"
+                     XIsTime="{Binding XIsTime}" />
+        <TextBlock Classes="small muted wrap" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+        <Expander IsVisible="{Binding HasTable}" Header="{l:Tr chart.table}" Padding="12,4" HorizontalAlignment="Stretch">
+          <StackPanel>
+            <Grid ColumnDefinitions="2*,3*" Margin="0,0,0,4">
+              <TextBlock Classes="small muted" Text="{Binding XTitle}" />
+              <TextBlock Grid.Column="1" Classes="small muted" Text="{Binding YTitle}" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Table}" />
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:ScoreTile">
+      <Border Classes="tile">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="small muted" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="hero" Text="{Binding Value}" />
+          <TextBlock Classes="small muted wrap" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
+    <!-- Tests of one category in a run. -->
+    <DataTemplate DataType="vm:CategoryGroup">
+      <StackPanel Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBlock Classes="h2" Text="{Binding Title}" VerticalAlignment="Center" />
+          <TextBlock Classes="small muted" Text="{Binding Summary}" VerticalAlignment="Center" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Tests}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="6" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- Test of the plan (before running): availability on this device and the reason when unavailable. -->
+    <DataTemplate DataType="vm:PlanItem">
+      <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+        <StackPanel Spacing="1">
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Classes="wrap" />
+          <TextBlock Classes="small muted wrap" Text="{Binding Description}" />
+          <TextBlock Classes="small muted wrap" Text="{Binding Details}" />
+          <TextBlock Classes="small wrap" Text="{Binding Reason}" IsVisible="{Binding HasReason}" />
+        </StackPanel>
+        <!-- Availability is the norm (the plan summary counts it): only unavailable tests carry a badge. -->
+        <c:StatusBadge Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Top" Kind="Neutral" Text="{l:Tr plan.unavailable}" IsVisible="{Binding !IsSupported}" />
+      </Grid>
+    </DataTemplate>
+
+    <!-- Change against earlier runs of the device. -->
+    <DataTemplate DataType="vm:ChangeRow">
+      <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+        <StackPanel Spacing="1">
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Classes="wrap" />
+          <TextBlock Classes="small muted wrap" Text="{Binding Detail}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="2" HorizontalAlignment="Right">
+          <TextBlock Text="{Binding Change}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+          <Panel HorizontalAlignment="Right">
+            <c:StatusBadge Kind="Warning" Text="{Binding Severity}" IsVisible="{Binding IsRegression}" />
+            <c:StatusBadge Kind="Good" Text="{Binding Severity}" IsVisible="{Binding !IsRegression}" />
+          </Panel>
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
+    <!-- Run in the comparison: color key, device and details. -->
+    <DataTemplate DataType="vm:ComparedRun">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <c:SeriesSwatch Slot="{Binding Slot}" />
+        <StackPanel>
+          <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+          <TextBlock Classes="small muted" Text="{Binding Detail}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:ComparisonValue">
+      <Grid ColumnDefinitions="Auto,2*,3*" Margin="0,2">
+        <c:SeriesSwatch Slot="{Binding Slot}" Margin="0,0,8,0" />
+        <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Run}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+        <SelectableTextBlock Grid.Column="2" Classes="wrap" Text="{Binding Value}" />
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:ComparisonRowModel">
+      <Border Classes="card" Padding="14,12">
+        <StackPanel Spacing="6">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="h3 wrap" Text="{Binding Name}" />
+            <TextBlock Grid.Column="1" Classes="small muted" Text="{Binding Winner}" IsVisible="{Binding HasWinner}" Margin="12,0,0,0" VerticalAlignment="Center" />
+          </Grid>
+          <c:BarChart Items="{Binding Bars}" IsVisible="{Binding HasBars}" />
+          <ItemsControl ItemsSource="{Binding Values}" IsVisible="{Binding !HasBars}" />
+          <TextBlock Classes="small muted wrap" Text="{Binding Reason}" IsVisible="{Binding HasReason}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:ComparisonSection">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h2" Text="{Binding Title}" />
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <c:AdaptiveGrid MinColumnWidth="420" MaxColumns="2" ColumnSpacing="12" RowSpacing="12" IsMasonry="True" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- Sensor table: current, minimum, maximum and average (the table view of the monitoring charts). -->
+    <DataTemplate DataType="vm:SensorRowViewModel">
+      <!-- Value columns take the width of their widest value in the whole table (shared size groups); the name wraps.
+           In a narrow card (container query "sensorTable") only the current value keeps a column; the statistics move
+           under the name. -->
+      <Grid Margin="0,3">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="Current" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="Min" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="Max" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="Average" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Classes="wrap" Text="{Binding Name}" />
+          <TextBlock Classes="small muted statSummary wrap" Text="{Binding Summary}" />
+          <TextBlock Classes="small muted" Text="{Binding Source}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Margin="12,0,0,0" FontWeight="SemiBold" Text="{Binding Current}" HorizontalAlignment="Right" />
+        <TextBlock Grid.Column="2" Margin="12,0,0,0" Classes="stat" Text="{Binding Min}" HorizontalAlignment="Right" />
+        <TextBlock Grid.Column="3" Margin="12,0,0,0" Classes="stat" Text="{Binding Max}" HorizontalAlignment="Right" />
+        <TextBlock Grid.Column="4" Margin="12,0,0,0" Classes="stat" Text="{Binding Average}" HorizontalAlignment="Right" />
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:SensorGroup">
+      <Border Classes="card" Container.Name="sensorTable" Container.Sizing="Width">
+        <StackPanel Spacing="6" Grid.IsSharedSizeScope="True">
+          <TextBlock Classes="h3" Text="{Binding Title}" />
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Current" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Min" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Max" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Average" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Classes="small muted" Text="{l:Tr mon.sensor}" />
+            <TextBlock Grid.Column="1" Margin="12,0,0,0" Classes="small muted" Text="{l:Tr mon.current}" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="2" Margin="12,0,0,0" Classes="small muted stat" Text="{l:Tr mon.min}" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="3" Margin="12,0,0,0" Classes="small muted stat" Text="{l:Tr mon.max}" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="4" Margin="12,0,0,0" Classes="small muted stat" Text="{l:Tr mon.average}" HorizontalAlignment="Right" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Sensors}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </Application.DataTemplates>
+</Application>

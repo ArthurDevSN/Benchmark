@@ -1,0 +1,19 @@
+{
+  "solution": {
+    "path": "HardwareBenchmark.sln",
+    "projects": [
+      "src/HardwareBenchmark.Domain/HardwareBenchmark.Domain.csproj",
+      "src/HardwareBenchmark.Engine/HardwareBenchmark.Engine.csproj",
+      "src/HardwareBenchmark.Engine.Gpu/HardwareBenchmark.Engine.Gpu.csproj",
+      "src/HardwareBenchmark.Application/HardwareBenchmark.Application.csproj",
+      "src/HardwareBenchmark.Infrastructure/HardwareBenchmark.Infrastructure.csproj",
+      "src/HardwareBenchmark.Platform/HardwareBenchmark.Platform.csproj",
+      "src/HardwareBenchmark.UI/HardwareBenchmark.UI.csproj",
+      "src/HardwareBenchmark.Desktop/HardwareBenchmark.Desktop.csproj",
+      "src/HardwareBenchmark.CLI/HardwareBenchmark.CLI.csproj",
+      "tests/HardwareBenchmark.UnitTests/HardwareBenchmark.UnitTests.csproj",
+      "tests/HardwareBenchmark.EngineTests/HardwareBenchmark.EngineTests.csproj",
+      "tests/HardwareBenchmark.IntegrationTests/HardwareBenchmark.IntegrationTests.csproj"
+    ]
+  }
+}

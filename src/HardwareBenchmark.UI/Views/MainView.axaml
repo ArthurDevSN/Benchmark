@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:svc="using:HardwareBenchmark.UI.Services"
+             xmlns:s="using:HardwareBenchmark.UI.Styles"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.MainView"
+             x:DataType="vm:MainViewModel"
+             Background="{DynamicResource PageBackgroundBrush}">
+  <Grid RowDefinitions="Auto,*">
+    <!-- Header: menu button, back button and the title of the page. -->
+    <Border Grid.Row="0" Background="{DynamicResource PaneBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+        <Button Classes="flat" Command="{Binding ToggleMenuCommand}" ToolTip.Tip="{l:Tr shell.menu}" AutomationProperties.Name="{l:Tr shell.menu}">
+          <Path Classes="icon" Data="{x:Static s:Icons.Menu}" />
+        </Button>
+        <Button Grid.Column="1" Classes="flat" Command="{Binding GoBackCommand}" IsVisible="{Binding CanGoBack}" ToolTip.Tip="{l:Tr shell.back}" AutomationProperties.Name="{l:Tr shell.back}">
+          <Path Classes="icon" Data="{x:Static s:Icons.Back}" />
+        </Button>
+        <TextBlock Grid.Column="2" Classes="h2" Text="{Binding PageTitle}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="3" Classes="small muted" Text="HardwareBenchmark" VerticalAlignment="Center" Margin="8,0" IsVisible="{Binding !IsNarrow}" />
+      </Grid>
+    </Border>
+
+    <SplitView Grid.Row="1" x:Name="Split"
+               IsPaneOpen="{Binding IsPaneOpen, Mode=TwoWay}"
+               OpenPaneLength="236"
+               CompactPaneLength="58"
+               PaneBackground="{DynamicResource PaneBackgroundBrush}">
+      <SplitView.Pane>
+        <ListBox Classes="nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNavItem}" Margin="0,8" AutomationProperties.Name="{l:Tr shell.navigation}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItemViewModel">
+              <StackPanel Orientation="Horizontal" Spacing="16" ToolTip.Tip="{Binding Title}">
+                <Path Classes="icon" Data="{Binding Icon}" />
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </SplitView.Pane>
+
+      <Grid RowDefinitions="Auto,*">
+        <!-- Running benchmark or stress test: shown on every page, with the way to stop it. -->
+        <Border Grid.Row="0" IsVisible="{Binding IsActivityVisible}" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="16,8">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="4" IsVisible="{Binding Session.IsRunning}">
+              <TextBlock TextTrimming="CharacterEllipsis">
+                <Run Text="{Binding Session.CurrentTest}" FontWeight="SemiBold" />
+                <Run Text="  " />
+                <Run Text="{Binding Session.StepText}" Foreground="{DynamicResource TextSecondaryBrush}" />
+              </TextBlock>
+              <ProgressBar Minimum="0" Maximum="100" Value="{Binding Session.OverallPercent}" />
+              <TextBlock Classes="small muted" TextTrimming="CharacterEllipsis">
+                <Run Text="{Binding Session.OverallPercentText}" />
+                <Run Text=" · " />
+                <Run Text="{l:Tr run.elapsed}" />
+                <Run Text="{Binding Session.ElapsedText}" />
+                <Run Text=" · " />
+                <Run Text="{l:Tr run.remaining}" />
+                <Run Text="{Binding Session.RemainingText}" />
+              </TextBlock>
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding Stress.IsRunning}">
+              <TextBlock Text="{Binding Stress.StatusText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <ProgressBar Minimum="0" Maximum="100" Value="{Binding Stress.Percent}" />
+              <TextBlock Classes="small muted" TextTrimming="CharacterEllipsis">
+                <Run Text="{l:Tr run.elapsed}" />
+                <Run Text="{Binding Stress.ElapsedText}" />
+                <Run Text=" · " />
+                <Run Text="{l:Tr run.remaining}" />
+                <Run Text="{Binding Stress.RemainingText}" />
+              </TextBlock>
+            </StackPanel>
+            <WrapPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" ItemSpacing="8" LineSpacing="4">
+              <Button Classes="chip" Command="{Binding ShowActivityCommand}" Content="{l:Tr shell.showActivity}" />
+              <Button Classes="chip" Command="{Binding Session.CancelCommand}" IsVisible="{Binding Session.IsRunning}" Content="{l:Tr common.cancel}" />
+              <Button Classes="chip" Command="{Binding Stress.StopCommand}" IsVisible="{Binding Stress.IsRunning}" Content="{l:Tr stress.stop}" />
+            </WrapPanel>
+          </Grid>
+        </Border>
+
+        <TransitioningContentControl Grid.Row="1" Content="{Binding CurrentPage}" />
+      </Grid>
+    </SplitView>
+
+    <!-- Dialog overlay (inside the window: it does not take the focus away, which would stop a stress test). -->
+    <Border Grid.Row="0" Grid.RowSpan="2" Background="{DynamicResource OverlayBrush}"
+            IsVisible="{Binding Dialogs.Current, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Classes="card" MaxWidth="480" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+              DataContext="{Binding Dialogs.Current}" x:DataType="svc:DialogViewModel" BoxShadow="0 8 32 0 #40000000">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h2 wrap" Text="{Binding Title}" />
+          <SelectableTextBlock Classes="wrap" Text="{Binding Message}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="{Binding CancelText}" Command="{Binding CancelCommand}" IsVisible="{Binding HasCancel}" IsCancel="True" />
+            <Button Classes="accent" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsDefault="True" IsVisible="{Binding !IsDestructive}" />
+            <Button Classes="danger" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsVisible="{Binding IsDestructive}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:s="using:HardwareBenchmark.UI.Styles"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.HistoryView"
+             x:DataType="vm:HistoryViewModel">
+  <!-- The list has its own scroll viewer (virtualized: the history can hold thousands of runs). -->
+  <Grid RowDefinitions="Auto,*" Margin="24,20,24,16">
+    <StackPanel Spacing="12" Margin="0,0,0,12">
+      <TextBlock Classes="muted wrap" Text="{l:Tr history.pageDescription}" />
+      <WrapPanel Classes="toolbar">
+        <TextBox Text="{Binding SearchText}" PlaceholderText="{l:Tr history.search}" MinWidth="220" />
+        <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" MinWidth="150" />
+        <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" MinWidth="150" />
+        <ComboBox ItemsSource="{Binding CategoryFilters}" SelectedItem="{Binding SelectedCategory}" MinWidth="150" />
+        <ComboBox ItemsSource="{Binding ModeFilters}" SelectedItem="{Binding SelectedModeFilter}" MinWidth="150" />
+        <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" MinWidth="180" MaxWidth="320" />
+      </WrapPanel>
+      <WrapPanel Classes="toolbar">
+        <Button Classes="action" Command="{Binding ImportCommand}" IsVisible="{Binding CanImport}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon" Data="{x:Static s:Icons.Import}" />
+            <TextBlock Text="{l:Tr history.import}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="action" Command="{Binding RefreshCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon" Data="{x:Static s:Icons.Refresh}" />
+            <TextBlock Text="{l:Tr common.refresh}" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+
+      <!-- Actions on the selected runs -->
+      <Border Classes="tile" IsVisible="{Binding HasSelection}">
+        <WrapPanel Classes="toolbar">
+          <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <Button Classes="chip" Command="{Binding CompareCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Classes="icon" Data="{x:Static s:Icons.Comparison}" Width="14" Height="14" />
+              <TextBlock Text="{l:Tr history.compare}" />
+            </StackPanel>
+          </Button>
+          <TextBlock Classes="small muted" Text="{l:Tr history.export}" VerticalAlignment="Center" Margin="8,0,0,0" />
+          <ItemsControl ItemsSource="{Binding Formats}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CommandItem">
+                <Button Classes="chip" Content="{Binding Title}" Command="{Binding Command}" CommandParameter="{Binding Parameter}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="chip" Command="{Binding DeleteSelectedCommand}" Margin="8,0,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Classes="icon" Data="{x:Static s:Icons.Delete}" Width="14" Height="14" />
+              <TextBlock Text="{l:Tr common.delete}" />
+            </StackPanel>
+          </Button>
+          <Button Classes="chip" Command="{Binding ClearSelectionCommand}" Content="{l:Tr history.clearSelection}" />
+        </WrapPanel>
+      </Border>
+
+      <Border Classes="message good" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Message}" />
+      </Border>
+      <Border Classes="message error" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Error}" />
+      </Border>
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" />
+      <TextBlock Classes="muted wrap" Text="{l:Tr history.empty}" IsVisible="{Binding IsEmpty}" />
+    </StackPanel>
+
+    <Border Grid.Row="1" Classes="card" Padding="4" IsVisible="{Binding !IsEmpty}">
+      <ListBox x:Name="RunList" Classes="runs" ItemsSource="{Binding Runs}" SelectionMode="Single" Background="Transparent"
+               AutomationProperties.Name="{l:Tr nav.History}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:RunRowViewModel">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+              <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" MinWidth="0" Margin="0,0,8,0"
+                        AutomationProperties.Name="{l:Tr history.select}" />
+              <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="small muted" Text="{Binding Meta}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="small" Text="{Binding Scores}" IsVisible="{Binding HasScores}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="small muted" Text="{Binding Notes}" IsVisible="{Binding HasNotes}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <c:StatusBadge Grid.Column="2" Kind="{Binding StatusKind}" Text="{Binding Status}" Margin="12,0" />
+              <Button Grid.Column="3" Classes="flat" ToolTip.Tip="{l:Tr history.open}" AutomationProperties.Name="{l:Tr history.open}"
+                      Command="{Binding OpenCommand}" CommandParameter="{Binding}">
+                <Path Classes="icon" Data="{x:Static s:Icons.Open}" />
+              </Button>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+  </Grid>
+</UserControl>

@@ -1,0 +1,134 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:s="using:HardwareBenchmark.UI.Styles"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.StressView"
+             x:DataType="vm:StressViewModel">
+  <ScrollViewer>
+    <StackPanel Classes="page">
+      <TextBlock Classes="muted wrap" Text="{l:Tr stress.pageDescription}" />
+      <Border Classes="message error" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Error}" />
+      </Border>
+
+      <c:AdaptiveGrid MinColumnWidth="400" MaxColumns="2" IsMasonry="True">
+        <!-- Options -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="h2" Text="{l:Tr bench.options}" />
+            <WrapPanel Classes="toolbar" IsEnabled="{Binding !IsRunning}">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="small muted" Text="{l:Tr stress.kind}" />
+                <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" MinWidth="180" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Classes="small muted" Text="{l:Tr stress.duration}" />
+                <ComboBox ItemsSource="{Binding Durations}" SelectedItem="{Binding SelectedDuration}" MinWidth="160" />
+              </StackPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding IsCustomDuration}">
+                <TextBlock Classes="small muted" Text="{l:Tr stress.customMinutes}" />
+                <NumericUpDown Value="{Binding CustomMinutes}" Minimum="0.2" Maximum="600" Increment="1" FormatString="0.#" MinWidth="140" />
+              </StackPanel>
+            </WrapPanel>
+            <WrapPanel Classes="toolbar" IsEnabled="{Binding !IsRunning}">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="small muted" Text="{l:Tr stress.maxCpuTempSetting}" />
+                <NumericUpDown Value="{Binding MaxCpuTemperature}" Minimum="{Binding MinTemperature}" Maximum="{Binding MaxTemperature}" Increment="1" FormatString="0" MinWidth="140" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Classes="small muted" Text="{l:Tr stress.maxGpuTempSetting}" />
+                <NumericUpDown Value="{Binding MaxGpuTemperature}" Minimum="{Binding MinTemperature}" Maximum="{Binding MaxTemperature}" Increment="1" FormatString="0" MinWidth="140" />
+              </StackPanel>
+            </WrapPanel>
+            <TextBlock Classes="small muted wrap" Text="{l:Tr stress.temperatureHelp}" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsEvaluating}" />
+            <Border Classes="message error" IsVisible="{Binding RejectReason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <SelectableTextBlock Classes="wrap" Text="{Binding RejectReason}" />
+            </Border>
+            <Border Classes="message warning" IsVisible="{Binding HasWarnings}">
+              <ItemsControl ItemsSource="{Binding Warnings}" ItemTemplate="{StaticResource BulletTemplate}" />
+            </Border>
+            <WrapPanel Classes="toolbar">
+              <Button Classes="accent action" Command="{Binding StartCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="icon" Data="{x:Static s:Icons.Play}" />
+                  <TextBlock Text="{l:Tr stress.start}" />
+                </StackPanel>
+              </Button>
+              <Button Classes="action" Command="{Binding StopCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="icon filled" Data="{x:Static s:Icons.Stop}" />
+                  <TextBlock Text="{l:Tr stress.stop}" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Safety -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="{l:Tr stress.safetyTitle}" />
+            <TextBlock Classes="muted wrap" Text="{l:Tr stress.safetyIntro}" />
+            <ItemsControl ItemsSource="{Binding Limits}" ItemTemplate="{StaticResource BulletTemplate}" />
+            <TextBlock Classes="small muted wrap" Text="{l:Tr stress.safetyNote}" />
+          </StackPanel>
+        </Border>
+      </c:AdaptiveGrid>
+
+      <!-- Live -->
+      <StackPanel Spacing="8" IsVisible="{Binding IsRunning}">
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="{Binding StatusText}" />
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" />
+            <TextBlock Classes="small muted">
+              <Run Text="{l:Tr run.elapsed}" />
+              <Run Text="{Binding ElapsedText}" />
+              <Run Text=" · " />
+              <Run Text="{l:Tr run.remaining}" />
+              <Run Text="{Binding RemainingText}" />
+            </TextBlock>
+            <SelectableTextBlock Classes="wrap" Text="{Binding LiveMessage}" IsVisible="{Binding LiveMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ItemsControl ItemsSource="{Binding LiveValues}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <c:AdaptiveGrid MinColumnWidth="300" MaxColumns="2" RowSpacing="0" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <TextBlock Classes="small muted wrap" Text="{l:Tr stress.focusWarning}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <ItemsControl ItemsSource="{Binding LiveCharts}" IsVisible="{Binding IsRunning}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <c:AdaptiveGrid MinColumnWidth="400" MaxColumns="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ChartModel">
+            <Border Classes="card">
+              <ContentControl Content="{Binding}" />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Result -->
+      <StackPanel Spacing="8" IsVisible="{Binding HasResult}">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel>
+            <TextBlock Classes="h2" Text="{l:Tr stress.result}" />
+            <TextBlock Classes="small muted wrap" Text="{Binding ResultNote}" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="chip" Command="{Binding OpenResultCommand}" Content="{l:Tr bench.openRun}" VerticalAlignment="Top" />
+        </Grid>
+        <ContentControl Content="{Binding Result}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

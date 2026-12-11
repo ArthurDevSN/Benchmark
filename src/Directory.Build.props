@@ -1,0 +1,9 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <ItemGroup>
+    <InternalsVisibleTo Include="HardwareBenchmark.UnitTests" />
+    <InternalsVisibleTo Include="HardwareBenchmark.IntegrationTests" />
+    <InternalsVisibleTo Include="HardwareBenchmark.EngineTests" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+</Project>

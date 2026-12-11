@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:s="using:HardwareBenchmark.UI.Styles"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.MonitoringView"
+             x:DataType="vm:MonitoringViewModel">
+  <ScrollViewer>
+    <StackPanel Classes="page">
+      <TextBlock Classes="muted wrap" Text="{l:Tr mon.pageDescription}" />
+      <WrapPanel Classes="toolbar">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="small muted" Text="{l:Tr mon.interval}" />
+          <ComboBox ItemsSource="{Binding Intervals}" SelectedItem="{Binding SelectedInterval}" MinWidth="120" />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Classes="small muted" Text="{l:Tr mon.window}" />
+          <ComboBox ItemsSource="{Binding Windows}" SelectedItem="{Binding SelectedWindow}" MinWidth="120" />
+        </StackPanel>
+        <Button Classes="action" Command="{Binding ResetStatisticsCommand}" VerticalAlignment="Bottom">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon" Data="{x:Static s:Icons.Refresh}" />
+            <TextBlock Text="{l:Tr mon.reset}" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+      <TextBlock Classes="small muted wrap" Text="{Binding Overhead}" />
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" />
+      <Border Classes="message error" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Error}" />
+      </Border>
+      <Border Classes="message warning" IsVisible="{Binding !HasSensors}">
+        <TextBlock Classes="wrap" Text="{l:Tr mon.noSensors}" />
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding Charts}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <c:AdaptiveGrid MinColumnWidth="420" MaxColumns="3" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ChartModel">
+            <Border Classes="card">
+              <ContentControl Content="{Binding}" />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <c:AdaptiveGrid MinColumnWidth="520" MaxColumns="2" IsMasonry="True" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+
+      <Expander Classes="card" IsVisible="{Binding HasDiagnostics}" Header="{l:Tr info.diagnostics}">
+        <ItemsControl ItemsSource="{Binding Diagnostics}" ItemTemplate="{StaticResource BulletTemplate}" />
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

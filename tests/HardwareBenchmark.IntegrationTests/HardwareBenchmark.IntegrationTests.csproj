@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Real SQLite persistence, export/import round trips, platform providers on the host, CLI and headless UI. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HardwareBenchmark.Infrastructure\HardwareBenchmark.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\HardwareBenchmark.Platform\HardwareBenchmark.Platform.csproj" />
+    <ProjectReference Include="..\..\src\HardwareBenchmark.Engine.Gpu\HardwareBenchmark.Engine.Gpu.csproj" />
+    <ProjectReference Include="..\..\src\HardwareBenchmark.UI\HardwareBenchmark.UI.csproj" />
+    <ProjectReference Include="..\..\src\HardwareBenchmark.CLI\HardwareBenchmark.CLI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless.XUnit" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+</Project>

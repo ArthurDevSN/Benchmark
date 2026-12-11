@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.AboutView"
+             x:DataType="vm:AboutViewModel">
+  <ScrollViewer>
+    <StackPanel Classes="page">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="h1" Text="HardwareBenchmark" />
+        <TextBlock Classes="muted wrap" Text="{l:Tr about.tagline}" />
+      </StackPanel>
+
+      <c:AdaptiveGrid MinColumnWidth="400" MaxColumns="2" IsMasonry="True">
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h3" Text="{l:Tr report.versions}" />
+            <ItemsControl ItemsSource="{Binding Versions}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h3" Text="{l:Tr about.methodology}" />
+            <TextBlock Classes="wrap" Text="{l:Tr about.methodologyText}" />
+            <TextBlock Classes="wrap" Text="{l:Tr about.noEquivalence}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h3" Text="{l:Tr settings.privacyAndData}" />
+            <TextBlock Classes="wrap" Text="{l:Tr settings.privacy}" />
+            <TextBlock Classes="wrap" Text="{l:Tr about.safety}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h3" Text="{l:Tr about.components}" />
+            <ItemsControl ItemsSource="{Binding Components}" />
+          </StackPanel>
+        </Border>
+      </c:AdaptiveGrid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

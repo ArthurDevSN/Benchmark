@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Fast, isolated tests: domain math, scoring, application services (with Moq), exporters, parsers. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HardwareBenchmark.Domain\HardwareBenchmark.Domain.csproj" />
+    <ProjectReference Include="..\..\src\HardwareBenchmark.Engine\HardwareBenchmark.Engine.csproj" />
+    <ProjectReference Include="..\..\src\HardwareBenchmark.Application\HardwareBenchmark.Application.csproj" />
+    <ProjectReference Include="..\..\src\HardwareBenchmark.Infrastructure\HardwareBenchmark.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\HardwareBenchmark.Platform\HardwareBenchmark.Platform.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Moq" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

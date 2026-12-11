@@ -1,0 +1,22 @@
+<Project>
+  <!-- Common settings for every project in the repository. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <Product>HardwareBenchmark</Product>
+    <Company>HardwareBenchmark contributors</Company>
+    <Authors>HardwareBenchmark contributors</Authors>
+    <Copyright>Copyright (c) 2026 HardwareBenchmark contributors</Copyright>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <NeutralLanguage>en</NeutralLanguage>
+    <SatelliteResourceLanguages>en;pt-BR</SatelliteResourceLanguages>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <IsPackable>false</IsPackable>
+    <DebugType>portable</DebugType>
+    <!-- CI builds fail on any warning; local builds keep warnings visible. -->
+    <TreatWarningsAsErrors Condition="'$(ContinuousIntegrationBuild)' == 'true'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

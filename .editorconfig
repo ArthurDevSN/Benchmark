@@ -1,0 +1,29 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{csproj,props,targets,xml,axaml,xaml,json,yml,yaml,slnf}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:suggestion
+csharp_prefer_braces = when_multiline:suggestion
+dotnet_sort_system_directives_first = true
+
+# Platform compatibility: calling an OS-specific API without a guard is always a bug here.
+dotnet_diagnostic.CA1416.severity = error
+dotnet_diagnostic.CA1418.severity = error
+# Interop correctness.
+dotnet_diagnostic.CA1420.severity = error
+dotnet_diagnostic.SYSLIB1054.severity = suggestion
+# stackalloc inside loops can overflow the stack.
+dotnet_diagnostic.CA2014.severity = error

@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.TestRowView"
+             x:DataType="vm:TestRowViewModel">
+  <!-- One test: value and state in the header; statistics, secondary metrics, curves and warnings when expanded. -->
+  <Expander Classes="card" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+    <Expander.Header>
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <StackPanel Spacing="1" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Classes="wrap" />
+          <TextBlock Classes="small muted wrap" Text="{Binding Reason}" IsVisible="{Binding HasReason}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" HorizontalAlignment="Right">
+          <TextBlock Text="{Binding Value}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+          <TextBlock Classes="small muted" HorizontalAlignment="Right" IsVisible="{Binding HasScore}">
+            <Run Text="{l:Tr detail.score}" />
+            <Run Text="{Binding Score}" />
+          </TextBlock>
+        </StackPanel>
+        <c:StatusBadge Grid.Column="2" Kind="{Binding Status}" Text="{Binding StatusText}" />
+      </Grid>
+    </Expander.Header>
+    <StackPanel Spacing="12">
+      <c:AdaptiveGrid MinColumnWidth="300" MaxColumns="2" IsMasonry="True">
+        <StackPanel Spacing="4" IsVisible="{Binding HasDetails}">
+          <TextBlock Classes="h3" Text="{l:Tr detail.statistics}" />
+          <ItemsControl ItemsSource="{Binding Details}" />
+        </StackPanel>
+        <StackPanel Spacing="4" IsVisible="{Binding HasMetrics}">
+          <TextBlock Classes="h3" Text="{l:Tr detail.metrics}" />
+          <ItemsControl ItemsSource="{Binding Metrics}" />
+        </StackPanel>
+        <StackPanel Spacing="4" IsVisible="{Binding HasParameters}">
+          <TextBlock Classes="h3" Text="{l:Tr detail.parameters}" />
+          <ItemsControl ItemsSource="{Binding Parameters}" />
+        </StackPanel>
+      </c:AdaptiveGrid>
+      <ItemsControl ItemsSource="{Binding Charts}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <c:AdaptiveGrid MinColumnWidth="380" MaxColumns="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+      <Border Classes="message warning" IsVisible="{Binding HasWarnings}">
+        <ItemsControl ItemsSource="{Binding Warnings}" ItemTemplate="{StaticResource BulletTemplate}" />
+      </Border>
+    </StackPanel>
+  </Expander>
+</UserControl>

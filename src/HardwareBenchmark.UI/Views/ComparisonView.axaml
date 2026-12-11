@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:f="using:HardwareBenchmark.UI.Formatting"
+             xmlns:s="using:HardwareBenchmark.UI.Styles"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.ComparisonView"
+             x:DataType="vm:ComparisonViewModel">
+  <ScrollViewer>
+    <StackPanel Classes="page">
+      <TextBlock Classes="muted wrap" Text="{l:Tr compare.pageDescription}" />
+      <WrapPanel Classes="toolbar">
+        <Button Classes="action" Command="{Binding AddFromHistoryCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon" Data="{x:Static s:Icons.History}" />
+            <TextBlock Text="{l:Tr compare.fromHistory}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="action" Command="{Binding AddFromFileCommand}" IsVisible="{Binding CanImport}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon" Data="{x:Static s:Icons.Import}" />
+            <TextBlock Text="{l:Tr compare.fromFile}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="action" Command="{Binding ClearCommand}" IsVisible="{Binding Runs.Count, Converter={x:Static f:Converters.AtLeast}}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon" Data="{x:Static s:Icons.Close}" />
+            <TextBlock Text="{l:Tr compare.clear}" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+
+      <Border Classes="message good" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Message}" />
+      </Border>
+      <Border Classes="message error" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Error}" />
+      </Border>
+
+      <!-- Runs being compared: each keeps its color everywhere on the page. -->
+      <Border Classes="card" IsVisible="{Binding Runs.Count, Converter={x:Static f:Converters.AtLeast}}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="{l:Tr compare.runs}" />
+          <ItemsControl ItemsSource="{Binding Runs}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <c:AdaptiveGrid MinColumnWidth="300" MaxColumns="4" ColumnSpacing="12" RowSpacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ComparedRun">
+                <Grid ColumnDefinitions="*,Auto">
+                  <ContentControl Content="{Binding}" />
+                  <Button Grid.Column="1" Classes="flat" VerticalAlignment="Center" ToolTip.Tip="{l:Tr compare.remove}" AutomationProperties.Name="{l:Tr compare.remove}"
+                          Command="{Binding RemoveCommand}" CommandParameter="{Binding}">
+                    <Path Classes="icon" Data="{x:Static s:Icons.Close}" Width="14" Height="14" />
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="message info" IsVisible="{Binding NeedsMoreRuns}">
+        <TextBlock Classes="wrap" Text="{l:Tr compare.needMore}" />
+      </Border>
+
+      <StackPanel Spacing="16" IsVisible="{Binding CanCompare}">
+        <WrapPanel Classes="toolbar">
+          <ToggleSwitch IsChecked="{Binding OnlyComparable}" OnContent="{l:Tr compare.onlyComparable}" OffContent="{l:Tr compare.onlyComparable}" />
+          <TextBlock Classes="small muted" Text="{l:Tr history.export}" VerticalAlignment="Center" Margin="16,0,0,0" />
+          <ItemsControl ItemsSource="{Binding Formats}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CommandItem">
+                <Button Classes="chip" Content="{Binding Title}" Command="{Binding Command}" CommandParameter="{Binding Parameter}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </WrapPanel>
+        <TextBlock Classes="small muted wrap" Text="{l:Tr compare.help}" />
+        <Border Classes="message warning" IsVisible="{Binding HasWarnings}">
+          <ItemsControl ItemsSource="{Binding Warnings}" ItemTemplate="{StaticResource BulletTemplate}" />
+        </Border>
+        <Border Classes="message" IsVisible="{Binding EmptyMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Classes="wrap" Text="{Binding EmptyMessage}" />
+        </Border>
+        <ItemsControl ItemsSource="{Binding Sections}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="20" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

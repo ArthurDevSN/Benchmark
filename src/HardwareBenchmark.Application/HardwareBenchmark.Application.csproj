@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Use cases, ports, orchestration, monitoring, stress safety, comparison. -->
+  <PropertyGroup>
+    <RootNamespace>HardwareBenchmark.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HardwareBenchmark.Engine\HardwareBenchmark.Engine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WithCulture=false: without it MSBuild moves "Strings.pt-BR.json" into a satellite assembly because of the culture suffix. -->
+    <EmbeddedResource Include="Localization\Strings.*.json" LogicalName="HardwareBenchmark.Application.Localization.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Measurement runtime + CPU, memory and storage workloads. BCL only, UI independent. -->
+  <PropertyGroup>
+    <RootNamespace>HardwareBenchmark.Engine</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HardwareBenchmark.Domain\HardwareBenchmark.Domain.csproj" />
+  </ItemGroup>
+</Project>

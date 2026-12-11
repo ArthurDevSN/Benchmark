@@ -1,0 +1,180 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Typography -->
+  <!-- Headings wrap: translated titles can be long, and phones are narrow. -->
+  <Style Selector="TextBlock.h1, TextBlock.h2, TextBlock.h3">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.h1">
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.h2">
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.h3">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.muted, SelectableTextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.small, SelectableTextBlock.small">
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBlock.hero">
+    <Setter Property="FontSize" Value="30" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.wrap, SelectableTextBlock.wrap">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Surfaces -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="16" />
+  </Style>
+  <Style Selector="Border.tile">
+    <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="12,10" />
+  </Style>
+
+  <!-- Messages: a colored stripe and an icon carry the state; the text stays in the text color. -->
+  <Style Selector="Border.message">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource StatusNeutralBrush}" />
+    <Setter Property="BorderThickness" Value="4,1,1,1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+  <Style Selector="Border.message.error">
+    <Setter Property="BorderBrush" Value="{StaticResource StatusCriticalBrush}" />
+  </Style>
+  <Style Selector="Border.message.warning">
+    <Setter Property="BorderBrush" Value="{StaticResource StatusWarningBrush}" />
+  </Style>
+  <Style Selector="Border.message.good">
+    <Setter Property="BorderBrush" Value="{StaticResource StatusGoodBrush}" />
+  </Style>
+  <Style Selector="Border.message.info">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+
+  <!-- Icons -->
+  <Style Selector="Path.icon">
+    <!-- Follows the text color of the surrounding control (button, menu item, accent button...). -->
+    <Setter Property="Stroke" Value="{Binding $self.(TextElement.Foreground)}" />
+    <Setter Property="StrokeThickness" Value="1.75" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Solid glyphs (stop): an outlined square would read as a check box. -->
+  <Style Selector="Path.icon.filled">
+    <Setter Property="Fill" Value="{Binding $self.(TextElement.Foreground)}" />
+    <Setter Property="Width" Value="12" />
+    <Setter Property="Height" Value="12" />
+  </Style>
+
+  <!-- Buttons with an icon and a label -->
+  <Style Selector="Button.action">
+    <Setter Property="Padding" Value="12,6" />
+  </Style>
+  <Style Selector="Button.flat">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="8" />
+  </Style>
+  <Style Selector="Button.chip">
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="MinWidth" Value="0" />
+  </Style>
+
+  <!-- Destructive confirmation (delete): red with a white label, never the default button. -->
+  <Style Selector="Button.danger">
+    <Setter Property="Background" Value="{StaticResource StatusCriticalBrush}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#C33233" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#A92B2C" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <!-- Page layout -->
+  <Style Selector="StackPanel.page">
+    <Setter Property="Margin" Value="24,20,24,32" />
+    <Setter Property="Spacing" Value="16" />
+    <Setter Property="MaxWidth" Value="1600" />
+  </Style>
+  <Style Selector="WrapPanel.toolbar">
+    <Setter Property="ItemSpacing" Value="8" />
+    <Setter Property="LineSpacing" Value="8" />
+  </Style>
+  <Style Selector="Border.row">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="10,8" />
+  </Style>
+  <Style Selector="Expander.card">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+
+  <!-- Navigation menu -->
+  <!-- Run lists (history): rows span the width so that status and actions line up on the right. -->
+  <Style Selector="ListBox.runs ListBoxItem">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+
+  <Style Selector="ListBox.nav">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="6,0" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem">
+    <Setter Property="Padding" Value="12,9" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+
+  <!-- Status badge (dot + word) -->
+  <Style Selector="Border.badge">
+    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+
+  <!-- Sensor table (monitoring): in a narrow card only the current value keeps a column, and the minimum / maximum /
+       average move to one line under the sensor name. -->
+  <Style Selector="TextBlock.statSummary">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <ContainerQuery Name="sensorTable" Query="max-width:520">
+    <Style Selector="TextBlock.stat">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="TextBlock.statSummary">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ContainerQuery>
+</Styles>

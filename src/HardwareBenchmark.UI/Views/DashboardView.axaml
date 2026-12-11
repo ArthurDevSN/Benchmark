@@ -1,0 +1,145 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:svc="using:HardwareBenchmark.UI.Services"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:s="using:HardwareBenchmark.UI.Styles"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+  <ScrollViewer>
+    <StackPanel Classes="page">
+      <Border Classes="message error" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Error}" />
+      </Border>
+      <Border Classes="message error" IsVisible="{Binding Session.LastError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Session.LastError}" />
+      </Border>
+      <Border Classes="message info" IsVisible="{Binding Session.LastNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Classes="wrap" Text="{Binding Session.LastNotice}" />
+      </Border>
+
+      <c:AdaptiveGrid MinColumnWidth="380" MaxColumns="2">
+        <!-- This device -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="small muted" Text="{l:Tr dash.thisDevice}" />
+            <TextBlock Classes="h1 wrap" Text="{Binding DeviceName}" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoadingDevice}" />
+            <ItemsControl ItemsSource="{Binding Device}" />
+            <Button Classes="action" HorizontalAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="{x:Static svc:PageKey.SystemInfo}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{l:Tr dash.allDetails}" />
+                <Path Classes="icon" Data="{x:Static s:Icons.Open}" Width="14" Height="14" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+
+        <!-- Run -->
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="h2" Text="{l:Tr dash.runTitle}" />
+            <TextBlock Classes="muted wrap" Text="{l:Tr dash.runDescription}" />
+            <StackPanel Spacing="4">
+              <TextBlock Classes="small muted" Text="{l:Tr dash.categories}" />
+              <ItemsControl ItemsSource="{Binding Categories}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel ItemSpacing="16" LineSpacing="4" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:CategoryOption">
+                    <CheckBox IsChecked="{Binding IsSelected}" Content="{Binding Title}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Classes="small muted" Text="{l:Tr dash.mode}" />
+              <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" MinWidth="200" />
+              <TextBlock Classes="small muted wrap" Text="{l:Tr dash.modeHelp}" />
+            </StackPanel>
+            <Button Classes="accent action" HorizontalAlignment="Left" Command="{Binding RunCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{x:Static s:Icons.Play}" />
+                <TextBlock Text="{l:Tr dash.run}" />
+              </StackPanel>
+            </Button>
+            <TextBlock Classes="small muted wrap" Text="{l:Tr dash.runBusy}" IsVisible="{Binding Session.IsRunning}" />
+          </StackPanel>
+        </Border>
+      </c:AdaptiveGrid>
+
+      <!-- Changes found by the last run -->
+      <Border Classes="card" IsVisible="{Binding HasChanges}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="{l:Tr dash.changes}" />
+          <TextBlock Classes="small muted wrap" Text="{l:Tr dash.changesHelp}" />
+          <ItemsControl ItemsSource="{Binding Changes}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Latest results -->
+      <Border Classes="card" IsVisible="{Binding HasLatest}">
+        <StackPanel Spacing="10">
+          <StackPanel Spacing="10" DataContext="{Binding Latest}" x:DataType="vm:RunResultsViewModel">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <TextBlock Classes="small muted" Text="{l:Tr dash.latest}" />
+                <TextBlock Classes="h2 wrap" Text="{Binding Title}" />
+                <TextBlock Classes="small muted wrap" Text="{Binding Subtitle}" />
+              </StackPanel>
+              <c:StatusBadge Grid.Column="1" Kind="{Binding StatusKind}" Text="{Binding Status}" VerticalAlignment="Top" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Scores}" IsVisible="{Binding HasScores}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <c:AdaptiveGrid MinColumnWidth="150" MaxColumns="7" ColumnSpacing="8" RowSpacing="8" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <TextBlock Classes="small muted wrap" Text="{Binding ScoresNote}" IsVisible="{Binding HasScoresNote}" />
+          </StackPanel>
+          <Button Classes="action" HorizontalAlignment="Left" Command="{Binding OpenLatestCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{l:Tr dash.openResults}" />
+              <Path Classes="icon" Data="{x:Static s:Icons.Open}" Width="14" Height="14" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <!-- Recent history -->
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="h2" Text="{l:Tr dash.recent}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="chip" Command="{Binding NavigateCommand}" CommandParameter="{x:Static svc:PageKey.History}" Content="{l:Tr dash.allHistory}" />
+          </Grid>
+          <TextBlock Classes="muted wrap" Text="{l:Tr dash.noRuns}" IsVisible="{Binding !HasRecent}" />
+          <ItemsControl ItemsSource="{Binding Recent}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RunRowViewModel">
+                <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+                        Command="{Binding OpenCommand}" CommandParameter="{Binding}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="1">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="small muted" Text="{Binding Meta}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="small" Text="{Binding Scores}" IsVisible="{Binding HasScores}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <c:StatusBadge Grid.Column="1" Kind="{Binding StatusKind}" Text="{Binding Status}" Margin="12,0,0,0" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="small muted wrap" Text="{l:Tr dash.privacy}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

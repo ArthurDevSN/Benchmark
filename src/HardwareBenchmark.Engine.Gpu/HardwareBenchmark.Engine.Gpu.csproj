@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Graphics abstraction, OpenGL / OpenGL ES backend and offscreen contexts (EGL, WGL, CGL). -->
+  <PropertyGroup>
+    <RootNamespace>HardwareBenchmark.Engine.Gpu</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HardwareBenchmark.Engine\HardwareBenchmark.Engine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Silk.NET.OpenGL" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Shaders\**\*.glsl" LogicalName="Shaders.%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

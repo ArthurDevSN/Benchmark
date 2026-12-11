@@ -1,0 +1,10 @@
+{
+  "modelVersion": "HBS-1",
+  "suiteVersion": "1.0",
+  "referenceSystem": {
+    "id": "HB-REF-1",
+    "description": "Pending calibration",
+    "notes": []
+  },
+  "tests": {}
+}

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Correctness, determinism, cancellation and concurrency of the real workloads (CPU, memory, storage, GPU). -->
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HardwareBenchmark.Engine\HardwareBenchmark.Engine.csproj" />
+    <ProjectReference Include="..\..\src\HardwareBenchmark.Engine.Gpu\HardwareBenchmark.Engine.Gpu.csproj" />
+  </ItemGroup>
+</Project>

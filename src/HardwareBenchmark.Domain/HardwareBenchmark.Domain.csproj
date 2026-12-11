@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure domain: result model, statistics, comparability rules and the versioned scoring model. No dependencies. -->
+  <PropertyGroup>
+    <RootNamespace>HardwareBenchmark.Domain</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Scoring\*.references.json" LogicalName="HardwareBenchmark.Domain.Scoring.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

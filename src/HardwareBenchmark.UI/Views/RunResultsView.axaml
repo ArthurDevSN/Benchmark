@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HardwareBenchmark.UI.ViewModels"
+             xmlns:c="using:HardwareBenchmark.UI.Controls"
+             xmlns:l="using:HardwareBenchmark.UI.Localization"
+             x:Class="HardwareBenchmark.UI.Views.RunResultsView"
+             x:DataType="vm:RunResultsViewModel">
+  <!-- Every result and condition of a run. Nothing is estimated: what was not measured is shown as unavailable. -->
+  <StackPanel Spacing="16">
+    <Border Classes="card">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2">
+            <SelectableTextBlock Classes="h2 wrap" Text="{Binding Title}" />
+            <TextBlock Classes="small muted wrap" Text="{Binding Subtitle}" />
+            <TextBlock Classes="small muted wrap" Text="{Binding Device}" />
+          </StackPanel>
+          <c:StatusBadge Grid.Column="1" Kind="{Binding StatusKind}" Text="{Binding Status}" VerticalAlignment="Top" Margin="12,0,0,0" />
+        </Grid>
+        <SelectableTextBlock Classes="wrap" Text="{Binding StatusMessage}" IsVisible="{Binding HasStatusMessage}" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Spacing="8" IsVisible="{Binding HasScoresSection}">
+      <TextBlock Classes="h2" Text="{l:Tr report.scores}" />
+      <ItemsControl ItemsSource="{Binding Scores}" IsVisible="{Binding HasScores}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <c:AdaptiveGrid MinColumnWidth="150" MaxColumns="7" ColumnSpacing="8" RowSpacing="8" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+      <TextBlock Classes="small muted wrap" Text="{Binding ScoresNote}" IsVisible="{Binding HasScoresNote}" />
+    </StackPanel>
+
+    <ContentControl Content="{Binding Stress}" IsVisible="{Binding IsStress}" />
+
+    <ItemsControl ItemsSource="{Binding Groups}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="16" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+    </ItemsControl>
+
+    <Border Classes="message warning" IsVisible="{Binding HasWarnings}">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="h3" Text="{l:Tr report.warnings}" />
+        <ItemsControl ItemsSource="{Binding Warnings}" ItemTemplate="{StaticResource BulletTemplate}" />
+      </StackPanel>
+    </Border>
+
+    <Expander Classes="card" IsVisible="{Binding HasTelemetry}" Header="{l:Tr report.telemetry}">
+      <ItemsControl ItemsSource="{Binding Telemetry}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <c:AdaptiveGrid MinColumnWidth="380" MaxColumns="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+    </Expander>
+
+    <c:AdaptiveGrid MinColumnWidth="360" MaxColumns="3" IsMasonry="True">
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="{l:Tr report.conditions}" />
+          <ItemsControl ItemsSource="{Binding Conditions}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="{l:Tr report.hardware}" />
+          <ItemsControl ItemsSource="{Binding Hardware}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="{l:Tr report.versions}" />
+          <ItemsControl ItemsSource="{Binding Versions}" />
+        </StackPanel>
+      </Border>
+    </c:AdaptiveGrid>
+  </StackPanel>
+</UserControl>

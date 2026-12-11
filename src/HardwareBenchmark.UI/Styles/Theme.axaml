@@ -1,0 +1,81 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Colors of the application. Chart series colors are the validated categorical palette (fixed order; checked for
+    color-vision deficiencies against the card surfaces below). Status colors are reserved for good / warning /
+    serious / critical states and always shown with a word.
+  -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="PageBackgroundColor">#F5F5F6</Color>
+      <Color x:Key="PaneBackgroundColor">#ECECEE</Color>
+      <Color x:Key="CardBackgroundColor">#FFFFFF</Color>
+      <Color x:Key="CardBorderColor">#1A0B0B0B</Color>
+      <Color x:Key="TextPrimaryColor">#191919</Color>
+      <Color x:Key="TextSecondaryColor">#666666</Color>
+      <Color x:Key="AccentColor">#2370CD</Color>
+      <Color x:Key="SubtleFillColor">#0A000000</Color>
+      <Color x:Key="OverlayColor">#66000000</Color>
+      <Color x:Key="ChartSurfaceColor">#FFFFFF</Color>
+      <Color x:Key="ChartGridColor">#E7E7E7</Color>
+      <Color x:Key="ChartAxisColor">#C2C2C2</Color>
+      <Color x:Key="ChartTextColor">#191919</Color>
+      <Color x:Key="ChartSecondaryTextColor">#666666</Color>
+      <Color x:Key="ChartTooltipColor">#FFFFFF</Color>
+      <Color x:Key="ChartTooltipBorderColor">#C2C2C2</Color>
+      <Color x:Key="ChartSeries1Color">#257DE0</Color>
+      <Color x:Key="ChartSeries2Color">#F47230</Color>
+      <Color x:Key="ChartSeries3Color">#00B894</Color>
+      <Color x:Key="ChartSeries4Color">#F2A600</Color>
+      <Color x:Key="ChartSeries5Color">#EE7FAC</Color>
+      <Color x:Key="ChartSeries6Color">#008A17</Color>
+      <Color x:Key="ChartSeries7Color">#6A4CE2</Color>
+      <Color x:Key="ChartSeries8Color">#EC4647</Color>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="PageBackgroundColor">#111111</Color>
+      <Color x:Key="PaneBackgroundColor">#161616</Color>
+      <Color x:Key="CardBackgroundColor">#1B1B1B</Color>
+      <Color x:Key="CardBorderColor">#1AFFFFFF</Color>
+      <Color x:Key="TextPrimaryColor">#EFEFEF</Color>
+      <Color x:Key="TextSecondaryColor">#9C9C9C</Color>
+      <Color x:Key="AccentColor">#519CED</Color>
+      <Color x:Key="SubtleFillColor">#0FFFFFFF</Color>
+      <Color x:Key="OverlayColor">#99000000</Color>
+      <Color x:Key="ChartSurfaceColor">#1B1B1B</Color>
+      <Color x:Key="ChartGridColor">#303030</Color>
+      <Color x:Key="ChartAxisColor">#474747</Color>
+      <Color x:Key="ChartTextColor">#EFEFEF</Color>
+      <Color x:Key="ChartSecondaryTextColor">#9C9C9C</Color>
+      <Color x:Key="ChartTooltipColor">#242424</Color>
+      <Color x:Key="ChartTooltipBorderColor">#474747</Color>
+      <Color x:Key="ChartSeries1Color">#338CED</Color>
+      <Color x:Key="ChartSeries2Color">#E76624</Color>
+      <Color x:Key="ChartSeries3Color">#00A888</Color>
+      <Color x:Key="ChartSeries4Color">#D28E05</Color>
+      <Color x:Key="ChartSeries5Color">#E24D8B</Color>
+      <Color x:Key="ChartSeries6Color">#0AAC23</Color>
+      <Color x:Key="ChartSeries7Color">#9887EF</Color>
+      <Color x:Key="ChartSeries8Color">#EB6263</Color>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <SolidColorBrush x:Key="PageBackgroundBrush" Color="{DynamicResource PageBackgroundColor}" />
+  <SolidColorBrush x:Key="PaneBackgroundBrush" Color="{DynamicResource PaneBackgroundColor}" />
+  <SolidColorBrush x:Key="CardBackgroundBrush" Color="{DynamicResource CardBackgroundColor}" />
+  <SolidColorBrush x:Key="CardBorderBrush" Color="{DynamicResource CardBorderColor}" />
+  <SolidColorBrush x:Key="TextPrimaryBrush" Color="{DynamicResource TextPrimaryColor}" />
+  <SolidColorBrush x:Key="TextSecondaryBrush" Color="{DynamicResource TextSecondaryColor}" />
+  <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource AccentColor}" />
+  <SolidColorBrush x:Key="SubtleFillBrush" Color="{DynamicResource SubtleFillColor}" />
+  <SolidColorBrush x:Key="OverlayBrush" Color="{DynamicResource OverlayColor}" />
+
+  <!-- Status colors (fixed in both themes). -->
+  <SolidColorBrush x:Key="StatusGoodBrush" Color="#0AAC23" />
+  <SolidColorBrush x:Key="StatusWarningBrush" Color="#FBB315" />
+  <SolidColorBrush x:Key="StatusSeriousBrush" Color="#F18A59" />
+  <SolidColorBrush x:Key="StatusCriticalBrush" Color="#DC3C3D" />
+  <SolidColorBrush x:Key="StatusNeutralBrush" Color="#9C9C9C" />
+
+  <FontFamily x:Key="ContentControlThemeFontFamily">fonts:Inter#Inter, $Default</FontFamily>
+</ResourceDictionary>
