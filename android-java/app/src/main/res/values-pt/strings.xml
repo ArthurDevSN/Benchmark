@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle">Versão em Java (ART) do motor do HardwareBenchmark: mesmos testes, mesmas pontuações, relatórios no formato do app .NET.</string>
+    <string name="device_loading">Lendo o aparelho…</string>
+    <string name="device_unavailable">Informações do aparelho indisponíveis.</string>
+    <string name="debug_build_warning">Build de depuração: o ART a executa com otimizações reduzidas e os resultados não são representativos. Instale o APK release para medir.</string>
+
+    <string name="section_mode">Modo</string>
+    <string name="mode_hint_quick">3 iterações por teste: uma primeira visão, menos precisa.</string>
+    <string name="mode_hint_standard">5 iterações por teste: o modo para comparar aparelhos.</string>
+    <string name="mode_hint_extended">10 iterações por teste, mais os testes de análise aprofundada: demora bem mais.</string>
+    <string name="section_categories">Categorias</string>
+    <string name="section_gpu">GPU</string>
+    <string name="gpu_preset">Qualidade</string>
+    <string name="gpu_resolution">Resolução</string>
+
+    <string name="start">Iniciar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="cancelling">Cancelando…</string>
+    <string name="select_category">Selecione pelo menos uma categoria.</string>
+    <string name="preparing">Preparando…</string>
+    <string name="finishing">Calculando as pontuações…</string>
+    <string name="progress_test">Teste %1$d de %2$d: %3$s</string>
+    <string name="progress_time">Decorrido %1$s · faltam cerca de %2$s</string>
+    <string name="progress_elapsed">Decorrido %1$s</string>
+    <string name="keep_foreground">Mantenha o app aberto: o Android desacelera apps em segundo plano. Os resultados são melhores com o aparelho em repouso, frio e carregando.</string>
+
+    <string name="results">Resultados</string>
+    <string name="run_failed">A execução falhou: %1$s</string>
+    <string name="save_failed">Não foi possível salvar o relatório: %1$s</string>
+    <string name="no_scores">Sem pontuação: nenhum teste pontuável foi concluído.</string>
+    <string name="scores_comparable">As pontuações são comparáveis entre aparelhos no mesmo modo (e, na GPU, na mesma qualidade e resolução).</string>
+    <string name="warnings">Avisos</string>
+    <string name="tests">Testes</string>
+    <string name="test_score">pontuação %1$s</string>
+    <string name="saved_as">Salvo como %1$s</string>
+
+    <string name="export">Salvar como…</string>
+    <string name="share">Compartilhar</string>
+    <string name="share_title">Compartilhar relatório</string>
+    <string name="saved_reports">Relatórios salvos</string>
+    <string name="no_saved_reports">Ainda não há relatórios salvos.</string>
+    <string name="export_done">Relatório salvo.</string>
+    <string name="no_app">Nenhum app consegue executar esta ação.</string>
+</resources>

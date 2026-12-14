@@ -1,0 +1,147 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing: the git-ignored environment.json (format: environment.example.json). The Java project's own file
+// is used first; otherwise the one of the .NET Android head, so both apps can be signed with the same key. Without
+// either file, release builds are signed with the debug key (installable, but not for distribution).
+def signingEnvironment = [rootProject.file('environment.json'), rootProject.file('../src/HardwareBenchmark.Android/environment.json')]
+        .find { it.exists() }
+def releaseSigning = null
+if (signingEnvironment != null) {
+    releaseSigning = new groovy.json.JsonSlurper().parse(signingEnvironment).androidSigning
+    if (releaseSigning == null || !releaseSigning.keyStore || !releaseSigning.keyAlias || !releaseSigning.storePassword || !releaseSigning.keyPassword) {
+        throw new GradleException("${signingEnvironment}: androidSigning.keyStore, keyAlias, storePassword and keyPassword must all be set.")
+    }
+    if (!new File(releaseSigning.keyStore as String).exists()) {
+        throw new GradleException("${signingEnvironment}: keyStore points to a file that does not exist ('${releaseSigning.keyStore}').")
+    }
+}
+
+android {
+    namespace = 'io.github.hardwarebenchmark.java'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'io.github.hardwarebenchmark.java'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1.0'
+    }
+
+    signingConfigs {
+        if (releaseSigning != null) {
+            release {
+                storeFile = file(releaseSigning.keyStore as String)
+                storePassword = releaseSigning.storePassword as String
+                keyAlias = releaseSigning.keyAlias as String
+                keyPassword = releaseSigning.keyPassword as String
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // No shrinking: the measured code is exactly the code in this repository.
+            minifyEnabled = false
+            signingConfig = releaseSigning != null ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests {
+            // Robolectric (the activity test) reads the merged resources and assets.
+            includeAndroidResources = true
+            all {
+                maxHeapSize = '2g'
+            }
+        }
+    }
+
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
+        // The toolchain versions are pinned on purpose (the build must not change with the day it runs).
+        disable += ['AndroidGradlePluginVersion', 'GradleDependency', 'NewerVersionAvailable']
+    }
+}
+
+/**
+ * Copies the files the Java app shares with the .NET engine into generated assets, so that both apps run the very
+ * same shaders, score against the very same reference values and name tests and scores alike (there is no second
+ * copy to keep in sync).
+ */
+abstract class SharedEngineAssets extends DefaultTask {
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getShaderDirectory()
+
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getScoringReferences()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getLocalizations()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @TaskAction
+    void copyAssets() {
+        def output = outputDirectory.get().asFile
+        output.deleteDir()
+        def shaders = new File(output, 'shaders')
+        shaders.mkdirs()
+        def sources = shaderDirectory.get().asFile.listFiles().findAll { it.name.endsWith('.glsl') }
+        if (sources.isEmpty()) {
+            throw new GradleException("No shaders found in ${shaderDirectory.get().asFile}.")
+        }
+        sources.each { source ->
+            java.nio.file.Files.copy(source.toPath(), new File(shaders, source.name).toPath())
+        }
+        def scoring = new File(output, 'scoring')
+        scoring.mkdirs()
+        java.nio.file.Files.copy(scoringReferences.get().asFile.toPath(), new File(scoring, 'hbs-1.references.json').toPath())
+        def localization = new File(output, 'localization')
+        localization.mkdirs()
+        localizations.files.each { source ->
+            if (!source.exists()) {
+                throw new GradleException("Missing localization file ${source}.")
+            }
+            java.nio.file.Files.copy(source.toPath(), new File(localization, source.name).toPath())
+        }
+    }
+}
+
+def sharedEngineAssets = tasks.register('sharedEngineAssets', SharedEngineAssets) {
+    shaderDirectory.set(file("${rootDir}/../src/HardwareBenchmark.Engine.Gpu/Shaders"))
+    scoringReferences.set(file("${rootDir}/../src/HardwareBenchmark.Domain/Scoring/hbs-1.references.json"))
+    // Category, score, status and test names in English and Portuguese, as the .NET app shows them.
+    localizations.from("${rootDir}/../src/HardwareBenchmark.Application/Localization/Strings.en.json",
+            "${rootDir}/../src/HardwareBenchmark.Application/Localization/Strings.pt-BR.json")
+    outputDirectory.set(layout.buildDirectory.dir('generated/sharedEngineAssets'))
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(sharedEngineAssets) { it.outputDirectory }
+    }
+}
+
+// JVM unit tests read the same shared files directly from the repository.
+tasks.withType(Test).configureEach {
+    systemProperty 'hb.repositoryRoot', file("${rootDir}/..").absolutePath
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    // Runs the activity on the JVM (Android framework simulated): screen, run session, saved report and its sharing.
+    testImplementation 'org.robolectric:robolectric:4.16'
+}

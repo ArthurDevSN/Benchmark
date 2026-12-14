@@ -1,0 +1,14 @@
+# Gradle and Android build output
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Release signing: never commit the key or its passwords
+environment.json
+*.keystore
+*.jks
