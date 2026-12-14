@@ -47,7 +47,9 @@ public abstract class StorageTestBase : IBenchmarkTest
                     grant = Session.ClaimBudget(wanted);
                     if (grant < MinimumGrantBytes)
                     {
+                        // Released here, so the finally block below must not release it a second time.
                         Session.ReleaseBudget(grant);
+                        grant = 0;
                         return TestResult.NotExecuted(Definition, TestOutcome.Skipped,
                             string.Create(CultureInfo.InvariantCulture, $"The storage write budget is exhausted ({Session.WriteBudgetBytes >> 20} MiB per run)."));
                     }

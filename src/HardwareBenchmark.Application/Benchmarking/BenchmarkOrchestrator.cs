@@ -326,9 +326,12 @@ public sealed class BenchmarkOrchestrator
             }
 
             results.Add(result);
+
+            // Taken before the totals include this test: Snapshot(1) already adds the whole of its estimate.
+            var completed = Snapshot(1) with { CompletedTest = result };
             doneEstimate += estimate.TotalSeconds;
             doneActual += testClock.Elapsed.TotalSeconds;
-            progress?.Report(Snapshot(1) with { CompletedTest = result });
+            progress?.Report(completed);
         }
 
         return false;

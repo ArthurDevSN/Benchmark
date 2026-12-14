@@ -210,8 +210,11 @@ public sealed unsafe class StorageSession : IDisposable
         var handle = CacheBypass.CreateNew(path, _requestBypass, out var mode);
         try
         {
-            if (ClaimBudget(FileSizeBytes) < FileSizeBytes)
+            var claimed = ClaimBudget(FileSizeBytes);
+            if (claimed < FileSizeBytes)
             {
+                // Nothing was written: give back the partial claim so the other tests can still use it.
+                ReleaseBudget(claimed);
                 throw new InvalidOperationException("The storage write budget is smaller than the test file.");
             }
 

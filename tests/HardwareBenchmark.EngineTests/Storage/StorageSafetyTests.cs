@@ -118,6 +118,39 @@ public sealed class StorageSafetyTests : IDisposable
     }
 
     [Fact]
+    public async Task SkippedWriteTest_GivesBackItsClaimOnlyOnce()
+    {
+        // 8 MiB of budget past the test file: the write test's share is below its minimum grant, so it is skipped.
+        using var plan = StorageTestCatalog.Create(_profile, _environment,
+            new StorageTestOptions { TargetDirectory = _target, FileSizeBytes = FileSize, WriteBudgetBytes = FileSize + (8L << 20) });
+
+        var write = await RunAsync(plan, "storage.seq.write", TestContext.Current.CancellationToken);
+
+        Assert.Equal(TestOutcome.Skipped, write.Outcome);
+        Assert.Equal(0, plan.Session.BytesWritten);
+        Assert.Equal(plan.Session.WriteBudgetBytes, plan.Session.ClaimBudget(long.MaxValue));
+    }
+
+    [Fact]
+    public void FailedDataFileClaim_GivesBackThePartialClaim()
+    {
+        // The budget holds the test file and nothing more: after another claim, the file no longer fits.
+        using (var plan = StorageTestCatalog.Create(_profile, _environment,
+            new StorageTestOptions { TargetDirectory = _target, FileSizeBytes = FileSize, WriteBudgetBytes = FileSize }))
+        {
+            Assert.True(plan.Session.Availability.IsSupported, plan.Session.Availability.Reason);
+            Assert.Equal(1L << 20, plan.Session.ClaimBudget(1L << 20));
+
+            Assert.Throws<InvalidOperationException>(() => plan.Session.GetDataFile(TestContext.Current.CancellationToken));
+
+            Assert.Equal(1L << 20, plan.Session.BytesWritten);
+            Assert.Empty(Directory.GetFiles(TestFolder));
+        }
+
+        Assert.False(Directory.Exists(TestFolder));
+    }
+
+    [Fact]
     public void FileSize_IsRoundedAndNeverBelowTheMinimum_AndTheReserveIsKept()
     {
         using var small = StorageTestCatalog.Create(_profile, _environment, new StorageTestOptions { TargetDirectory = _target, FileSizeBytes = 1 });
