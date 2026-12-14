@@ -44,7 +44,8 @@ public static class KernelRunner
         var workerCount = shared ? 1 : threads;
         var kernels = new IComputeKernel[workerCount];
         var warnings = new List<string>();
-        var previousLatency = GCSettings.LatencyMode;
+        var previousLatency = TryGetLatencyMode();
+        var latencyChanged = false;
 
         using var group = new WorkerGroup(workerCount, pinThreads && !shared, log);
         try
@@ -60,7 +61,12 @@ public static class KernelRunner
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
-            GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
+            latencyChanged = TrySetLatencyMode(GCLatencyMode.SustainedLowLatency);
+            if (!latencyChanged)
+            {
+                log?.Invoke("The runtime does not support GC latency modes: measuring with its default mode.");
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
 
             // Warm-up with single repetitions. Also establishes the determinism reference of each kernel.
@@ -126,11 +132,44 @@ public static class KernelRunner
         }
         finally
         {
-            GCSettings.LatencyMode = previousLatency;
+            if (latencyChanged && previousLatency is { } previous)
+            {
+                TrySetLatencyMode(previous);
+            }
+
             foreach (var kernel in kernels)
             {
                 kernel?.Dispose();
             }
+        }
+    }
+
+    /// <summary>
+    /// Sets the GC latency mode where the runtime allows it. Mono (Android, iOS) does not: its setter throws
+    /// <see cref="PlatformNotSupportedException"/>, which made every CPU test fail there before it started.
+    /// </summary>
+    internal static bool TrySetLatencyMode(GCLatencyMode mode, Action<GCLatencyMode>? set = null)
+    {
+        try
+        {
+            (set ?? (m => GCSettings.LatencyMode = m))(mode);
+            return true;
+        }
+        catch (Exception ex) when (ex is PlatformNotSupportedException or NotSupportedException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private static GCLatencyMode? TryGetLatencyMode()
+    {
+        try
+        {
+            return GCSettings.LatencyMode;
+        }
+        catch (Exception ex) when (ex is PlatformNotSupportedException or NotSupportedException)
+        {
+            return null;
         }
     }
 
