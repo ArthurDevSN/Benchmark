@@ -13,8 +13,9 @@ Legenda de **status de validação** (honesta — nada é declarado validado sem
 **Android e iOS.** O código dos heads foi compilado contra os assemblies de referência das plataformas (`Mono.Android`
 API 36 e `Microsoft.iOS` do SDK iOS 26.2), com o analisador CA1416 na versão mínima de cada head (API 24 e iOS 15.0) e
 avisos tratados como erros. A verificação é reproduzível com `scripts/mobile-typecheck.sh` (ver
-[TEST_REPORT.md §5](TEST_REPORT.md#5-heads-android-e-ios-verificação-de-tipos)). Nenhum APK ou IPA foi gerado, e nada foi
-executado em aparelho ou emulador. Nessas colunas, 🟢 significa "implementado e verificado por compilação".
+[TEST_REPORT.md §5](TEST_REPORT.md#5-heads-android-e-ios-verificação-de-tipos)). No Windows, os dois heads também
+compilaram com os *workloads*, e o Android gerou um APK de depuração ([TEST_REPORT.md §8.2](TEST_REPORT.md#82-build-e-testes)).
+Nenhum IPA foi gerado, e nada foi executado em aparelho ou emulador. Nessas colunas, 🟢 significa "implementado e verificado por compilação".
 
 Arquiteturas-alvo: Windows x64/ARM64 · macOS x64/ARM64 (Apple Silicon) · Linux x64/ARM64 · Android ARM64/x64 · iOS ARM64.
 
@@ -87,7 +88,7 @@ Arquiteturas-alvo: Windows x64/ARM64 · macOS x64/ARM64 (Apple Silicon) · Linux
 | AppImage | Linux | 🔜 (requer `appimagetool`) |
 | MSI (WiX) / ZIP | Windows | 🔜 (somente em CI Windows) |
 | `.app` + DMG | macOS | 🔜 (requer macOS) |
-| APK / AAB | Android | 🔜 (workload Android indisponível aqui; head verificado por compilação; empacotamento somente em CI) |
+| APK / AAB | Android | 🟡 APK de depuração gerado no Windows (`dotnet build`), não instalado em aparelho; AAB e APK de release ainda não gerados |
 | IPA | iOS | 🔜 exige assinatura/provisionamento e macOS + Xcode (head verificado por compilação) |
 
 ## 5. Aplicação (independente de plataforma)

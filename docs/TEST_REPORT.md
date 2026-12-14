@@ -245,7 +245,7 @@ Como a forma de marcar o tempo mudou, as referências do HBS-1 foram medidas de 
 |---|---|
 | Windows | Executado depois, num notebook (§8). O que ficou de fora lá está na §8.5. |
 | macOS | Não há máquina macOS. O código compila (mesmo TFM), mas não foi executado. |
-| Android e iOS | Sem SDK Android e sem macOS. Há apenas a verificação de tipos (§5); nada foi executado em aparelho ou emulador. |
+| Android e iOS | No Linux, sem SDK Android e sem macOS, houve apenas a verificação de tipos (§5). No Windows, os dois heads compilaram com os *workloads*, e o Android gerou um APK de depuração (§8.2). Nada foi executado em aparelho ou emulador. |
 | GPU de hardware | A VM não tem GPU: no Linux, o motor gráfico só foi exercitado com llvmpipe, que é corretamente detectado como software e nunca pontuado. No Windows, ele rodou numa GPU NVIDIA via WGL (§8). GPUs AMD e Intel não foram exercitadas. |
 | Sensores térmicos e de energia | A VM não expõe sensores. No Windows, foram lidos os sensores da GPU NVIDIA (NVML), mas não há temperatura da CPU sem driver de kernel. A lógica de parada por temperatura foi testada só com sensores simulados (§3.1). |
 | Empacotamento (MSI/MSIX, DMG, AppImage/DEB, APK/AAB, IPA) | Pendente. |
@@ -296,10 +296,11 @@ Os heads móveis também foram verificados:
 
 - A verificação de tipos da §5 (`scripts/mobile-typecheck.sh --no-incremental`, no Git Bash) terminou com 0 avisos e
   0 erros nos dois heads.
-- O head iOS também compilou com `dotnet build`. O head Android não compilou, porque o *workload* Android desta máquina
-  está incompleto (erro NETSDK1147): os manifestos de *workload* não correspondem aos pacotes Android instalados. O
-  problema é do ambiente, não do projeto, e se resolve com `dotnet workload repair` num terminal de administrador ou
-  com o reparo do Visual Studio.
+- O head iOS também compilou com `dotnet build`. O head Android, de início, não compilou: o *workload* Android desta
+  máquina estava incompleto (erro NETSDK1147), com um manifesto cujos pacotes não estavam instalados. O problema era
+  do ambiente, não do projeto. Depois de `dotnet workload update` (2026-12-14: Android 36.1.135, iOS 27.2.10029), a
+  solução completa (`HardwareBenchmark.sln`, Debug) compilou com 0 avisos e 0 erros, e o head Android gerou um APK de
+  depuração assinado. Nada foi instalado em aparelho ou emulador.
 
 ### 8.3 Execuções reais
 
@@ -338,4 +339,5 @@ telas não foram percorridas à mão.
 | OpenGL ES e renderizador por software | Indisponíveis nesta máquina: são os 8 testes ignorados da §8.2. |
 | GPU integrada Intel | Os testes de GPU rodaram na NVIDIA. |
 | Temperatura e potência da CPU | O Windows não tem interface documentada em modo usuário para elas. A parada por temperatura da CPU continua testada só com sensores simulados. |
+| Android em aparelho ou emulador | O APK de depuração da §8.2 foi gerado, mas não instalado. |
 | Empacotamento (MSI/MSIX, ZIP) | Pendente, como na §7. |
