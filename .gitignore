@@ -21,3 +21,7 @@ BenchmarkDotNet.Artifacts/
 # OS
 .DS_Store
 Thumbs.db
+# Android release signing: local settings (with passwords) and keystores
+src/HardwareBenchmark.Android/environment.json
+*.keystore
+*.jks

@@ -1,0 +1,8 @@
+{
+  "androidSigning": {
+    "keyStore": "C:\\Users\\<user>\\hardwarebenchmark.keystore",
+    "keyAlias": "hardwarebenchmark",
+    "storePassword": "<keystore password>",
+    "keyPassword": "<key password: the same as storePassword in a PKCS12 keystore>"
+  }
+}

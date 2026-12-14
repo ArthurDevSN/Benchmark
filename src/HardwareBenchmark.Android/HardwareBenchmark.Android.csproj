@@ -15,6 +15,28 @@
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <!-- Release signing: when the git-ignored environment.json exists (scripts/new-android-keystore.ps1 creates it, and
+       environment.example.json shows its format), Release builds are signed with that key instead of the .NET debug key. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and Exists('$(MSBuildProjectDirectory)\environment.json')">
+    <_HbSigningFromEnvironment>true</_HbSigningFromEnvironment>
+    <_HbEnvironmentJson>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\environment.json'))</_HbEnvironmentJson>
+    <_HbJsonString>"((?:[^"\\]|\\.)*)"</_HbJsonString>
+    <_HbKeyStore>$([System.Text.RegularExpressions.Regex]::Match($(_HbEnvironmentJson), '"keyStore"\s*:\s*$(_HbJsonString)').Groups[1].Value)</_HbKeyStore>
+    <_HbKeyAlias>$([System.Text.RegularExpressions.Regex]::Match($(_HbEnvironmentJson), '"keyAlias"\s*:\s*$(_HbJsonString)').Groups[1].Value)</_HbKeyAlias>
+    <_HbStorePassword>$([System.Text.RegularExpressions.Regex]::Match($(_HbEnvironmentJson), '"storePassword"\s*:\s*$(_HbJsonString)').Groups[1].Value)</_HbStorePassword>
+    <_HbKeyPassword>$([System.Text.RegularExpressions.Regex]::Match($(_HbEnvironmentJson), '"keyPassword"\s*:\s*$(_HbJsonString)').Groups[1].Value)</_HbKeyPassword>
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$([System.Text.RegularExpressions.Regex]::Replace($(_HbKeyStore), '\\(.)', '$1'))</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>$([System.Text.RegularExpressions.Regex]::Replace($(_HbKeyAlias), '\\(.)', '$1'))</AndroidSigningKeyAlias>
+    <AndroidSigningStorePass>$([System.Text.RegularExpressions.Regex]::Replace($(_HbStorePassword), '\\(.)', '$1'))</AndroidSigningStorePass>
+    <AndroidSigningKeyPass>$([System.Text.RegularExpressions.Regex]::Replace($(_HbKeyPassword), '\\(.)', '$1'))</AndroidSigningKeyPass>
+  </PropertyGroup>
+  <Target Name="_HbCheckSigningEnvironment" BeforeTargets="BeforeBuild" Condition="'$(_HbSigningFromEnvironment)' == 'true'">
+    <Error Condition="'$(AndroidSigningKeyStore)' == '' or !Exists('$(AndroidSigningKeyStore)')"
+           Text="environment.json: keyStore is missing or points to a file that does not exist ('$(AndroidSigningKeyStore)')." />
+    <Error Condition="'$(AndroidSigningKeyAlias)' == '' or '$(AndroidSigningStorePass)' == '' or '$(AndroidSigningKeyPass)' == ''"
+           Text="environment.json: keyAlias, storePassword and keyPassword must all be set." />
+  </Target>
   <ItemGroup>
     <AndroidResource Include="Icon.png">
       <Link>Resources\drawable\Icon.png</Link>
