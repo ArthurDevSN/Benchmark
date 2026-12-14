@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
 using HardwareBenchmark.Application.Abstractions;
 using HardwareBenchmark.Domain.Hardware;
 using HardwareBenchmark.Engine.Abstractions;
@@ -198,16 +199,19 @@ public sealed class LinuxHardwareInfoProvider : IHardwareInfoProvider
             .ToList();
         var logical = _paths.IsLiveSystem ? Environment.ProcessorCount : Math.Max(processors.Count, cpuDirs.Count);
 
-        // Topology: distinct (package, core) pairs are physical cores.
-        var coreOf = new Dictionary<int, (long Package, long Core)>();
+        // Topology: distinct (package, cluster, core) triples are physical cores. ARM kernels number core_id within each
+        // cluster (a phone SoC with four clusters has several cores 0), so the cluster is part of the key; kernels
+        // without cluster_id (before 5.16) count by package and core.
+        var coreOf = new Dictionary<int, (long Package, long Cluster, long Core)>();
         foreach (var dir in cpuDirs)
         {
             var index = int.Parse(Path.GetFileName(dir).AsSpan(3), CultureInfo.InvariantCulture);
             var package = TextFile.ReadLong(Path.Combine(dir, "topology/physical_package_id"));
+            var cluster = TextFile.ReadLong(Path.Combine(dir, "topology/cluster_id"));
             var core = TextFile.ReadLong(Path.Combine(dir, "topology/core_id"));
             if (package is not null && core is not null)
             {
-                coreOf[index] = (package.Value, core.Value);
+                coreOf[index] = (package.Value, cluster ?? -1, core.Value);
             }
         }
 
@@ -238,12 +242,14 @@ public sealed class LinuxHardwareInfoProvider : IHardwareInfoProvider
         }
 
         var frequencies = Frequencies(cpuDirs, model);
+        // x86 kernels list "flags", ARM kernels "Features": a few names (aes) exist in both with different meanings.
+        var armFeatures = !first.ContainsKey("flags") && first.ContainsKey("Features");
         var flags = (first.GetValueOrDefault("flags") ?? first.GetValueOrDefault("Features") ?? string.Empty)
             .Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var instructionSets = new SortedSet<string>(IsaSupport.Detect().ToNames(), StringComparer.Ordinal);
         foreach (var flag in flags)
         {
-            if (FlagNames.TryGetValue(flag, out var name))
+            if ((armFeatures && ArmFeatureNames.TryGetValue(flag, out var name)) || FlagNames.TryGetValue(flag, out name))
             {
                 instructionSets.Add(name);
             }
@@ -354,14 +360,14 @@ public sealed class LinuxHardwareInfoProvider : IHardwareInfoProvider
         return (vendor, model ?? soc, identification);
     }
 
-    private (int? Performance, int? Efficiency, string? Source) HybridCores(Dictionary<int, (long Package, long Core)> coreOf, List<string> cpuDirs)
+    private (int? Performance, int? Efficiency, string? Source) HybridCores(Dictionary<int, (long Package, long Cluster, long Core)> coreOf, List<string> cpuDirs)
     {
         // Intel hybrid: the perf PMUs list which logical CPUs are P-cores and E-cores.
         var pCpus = TextFile.ParseCpuList(TextFile.Read(_paths["/sys/devices/cpu_core/cpus"]));
         var eCpus = TextFile.ParseCpuList(TextFile.Read(_paths["/sys/devices/cpu_atom/cpus"]));
         if (pCpus.Count > 0 && eCpus.Count > 0)
         {
-            int Count(List<int> cpus) => cpus.Select(c => coreOf.TryGetValue(c, out var core) ? core : (-1, c)).Distinct().Count();
+            int Count(List<int> cpus) => cpus.Select(c => coreOf.TryGetValue(c, out var core) ? core : (-1, -1, c)).Distinct().Count();
             return (Count(pCpus), Count(eCpus), "perf PMU (cpu_core/cpu_atom)");
         }
 
@@ -504,12 +510,54 @@ public sealed class LinuxHardwareInfoProvider : IHardwareInfoProvider
             });
         }
 
+        if (gpus.Count == 0 && MobileGpu() is { } mobile)
+        {
+            gpus.Add(mobile);
+        }
+
         if (gpus.Count == 0)
         {
             diagnostics.Add("No GPU found through DRM (/sys/class/drm): no display driver loaded, a headless server or a container. The graphics benchmark reports the renderer it actually uses.");
         }
 
         return gpus;
+    }
+
+    /// <summary>
+    /// The GPU of a phone or ARM board without a DRM card that apps can see: Qualcomm Adreno (kgsl, "Adreno750v2") or
+    /// Arm Mali ("Mali-G715 10 cores r0p0 0xA862"). Both are part of the system-on-chip.
+    /// </summary>
+    private GpuInfo? MobileGpu()
+    {
+        var adreno = TextFile.Read(_paths["/sys/class/kgsl/kgsl-3d0/gpu_model"])?.Trim();
+        if (!string.IsNullOrEmpty(adreno))
+        {
+            var model = Regex.Match(adreno, @"^Adreno\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            return new GpuInfo
+            {
+                Name = model.Success ? $"Qualcomm Adreno {model.Groups[1].Value}" : $"Qualcomm {adreno}",
+                Vendor = "Qualcomm",
+                Type = GpuType.Integrated,
+                TypeSource = "system-on-chip GPU",
+                Source = "kgsl sysfs (gpu_model)",
+            };
+        }
+
+        var mali = TextFile.Read(_paths["/sys/class/misc/mali0/device/gpuinfo"])?.Trim();
+        if (!string.IsNullOrEmpty(mali))
+        {
+            var model = Regex.Match(mali, @"^(Mali-\S+)(?:\s+(\d+)\s+cores?)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            return new GpuInfo
+            {
+                Name = !model.Success ? mali : model.Groups[2].Success ? $"Arm {model.Groups[1].Value} MC{model.Groups[2].Value}" : $"Arm {model.Groups[1].Value}",
+                Vendor = "Arm",
+                Type = GpuType.Integrated,
+                TypeSource = "system-on-chip GPU",
+                Source = "Mali sysfs (gpuinfo)",
+            };
+        }
+
+        return null;
     }
 
     private static nint FindNvmlDevice(Nvml nvml, IReadOnlyList<nint> handles, LinuxGpus.Device device)
@@ -657,6 +705,12 @@ public sealed class LinuxHardwareInfoProvider : IHardwareInfoProvider
         var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return parts.Length >= 2 && long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var kb) ? kb * 1024 : null;
     }
+
+    /// <summary>ARM "Features" whose name means something else among the x86 flags of <see cref="FlagNames"/>.</summary>
+    private static readonly Dictionary<string, string> ArmFeatureNames = new(StringComparer.Ordinal)
+    {
+        ["aes"] = "ARMv8 AES",
+    };
 
     private static readonly Dictionary<string, string> FlagNames = new(StringComparer.Ordinal)
     {

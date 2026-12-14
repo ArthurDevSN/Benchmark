@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Text.Json.Serialization;
 using HardwareBenchmark.Domain.Benchmarks;
 using HardwareBenchmark.Domain.Results;
@@ -19,12 +20,14 @@ public sealed class Localizer
     private static readonly ConcurrentDictionary<string, Localizer> Instances = new(StringComparer.Ordinal);
     private static readonly Lazy<IReadOnlyDictionary<string, string>> EnglishStrings = new(() => Load(English));
     private readonly IReadOnlyDictionary<string, string> _strings;
+    private readonly Lazy<IReadOnlyList<(Regex Pattern, string Key)>> _messages;
 
     private Localizer(string language)
     {
         Language = language;
         Culture = CultureInfo.GetCultureInfo(language == Portuguese ? "pt-BR" : "en-US");
         _strings = language == English ? EnglishStrings.Value : Load(language);
+        _messages = new(MessagePatterns);
     }
 
     public static IReadOnlyList<string> SupportedLanguages { get; } = [English, Portuguese];
@@ -59,6 +62,58 @@ public sealed class Localizer
     {
         ArgumentNullException.ThrowIfNull(notice);
         return notice.Key is { } key && TryGet(key) is { } template ? string.Format(Culture, template, [.. notice.Arguments]) : notice.Text;
+    }
+
+    /// <summary>
+    /// A message that results store in English (warnings, run conditions), in this language. Each "msg.*" key's English
+    /// text is the message with its variable parts as {0}, {1}...: a stored message that matches one is shown with the
+    /// translation, its numbers in this culture and known values (presets, thermal states) translated. Any other
+    /// message is shown as it is.
+    /// </summary>
+    public string Message(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (Language == English)
+        {
+            return text;
+        }
+
+        foreach (var (pattern, key) in _messages.Value)
+        {
+            var match = pattern.Match(text);
+            if (match.Success && _strings.TryGetValue(key, out var template))
+            {
+                var arguments = match.Groups.Cast<Group>().Skip(1).Select(g => (object)Argument(g.Value)).ToArray();
+                return string.Format(Culture, template, arguments);
+            }
+        }
+
+        return text;
+    }
+
+    private IReadOnlyList<(Regex Pattern, string Key)> MessagePatterns()
+    {
+        var patterns = new List<(Regex, string)>();
+        foreach (var (key, english) in EnglishStrings.Value.Where(p => p.Key.StartsWith("msg.", StringComparison.Ordinal)).OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            var regex = "^" + Regex.Replace(Regex.Escape(english), @"\\\{\d+}|\{\d+}", "(.+?)") + "$";
+            patterns.Add((new Regex(regex, RegexOptions.CultureInvariant | RegexOptions.Singleline), key));
+        }
+
+        // A longer template first, so that a message is not taken by a shorter one that also matches it.
+        return [.. patterns.OrderByDescending(p => EnglishStrings.Value[p.Item2].Length)];
+    }
+
+    private string Argument(string value)
+    {
+        // Numbers are stored invariant ("5.2 %", "1.5"): shown with this culture's separator and the same decimals.
+        var number = Regex.Match(value, @"^(-?\d+)(?:\.(\d+))?( ?%)?$", RegexOptions.CultureInvariant);
+        if (number.Success && double.TryParse(number.Groups[1].Value + (number.Groups[2].Success ? "." + number.Groups[2].Value : string.Empty), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+        {
+            return parsed.ToString($"F{number.Groups[2].Value.Length}", Culture) + number.Groups[3].Value;
+        }
+
+        return TryGet($"preset.{value}") ?? TryGet($"thermal.{value}") ?? TryGet($"category.{value}") ?? value;
     }
 
     public string Category(BenchmarkCategory category) => this[$"category.{category}"];

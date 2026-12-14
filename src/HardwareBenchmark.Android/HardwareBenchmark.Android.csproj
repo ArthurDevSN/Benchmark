@@ -13,6 +13,10 @@
     <AndroidPackageFormats Condition="'$(Configuration)' == 'Release'">aab;apk</AndroidPackageFormats>
     <AndroidPackageFormat Condition="'$(Configuration)' != 'Release'">apk</AndroidPackageFormat>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <!-- Release builds compile every assembly ahead of time (the SDK default, stated here so that the constant below
+         follows it); Mono keeps its JIT for what AOT cannot generate. The app records it in each result. -->
+    <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
+    <DefineConstants Condition="'$(RunAOTCompilation)' == 'true'">$(DefineConstants);AOT_COMPILED</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <!-- Release signing: when the git-ignored environment.json exists (scripts/new-android-keystore.ps1 creates it, and

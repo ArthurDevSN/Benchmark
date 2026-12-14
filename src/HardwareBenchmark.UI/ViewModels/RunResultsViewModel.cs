@@ -75,7 +75,7 @@ public sealed class RunResultsViewModel
         Versions = [.. Versions, new(Tr.T("report.integrity"), Tr.T($"integrity.{integrity}"))];
         Hardware = BuildHardware(run.Hardware);
         Conditions = BuildConditions(run.Conditions);
-        Warnings = integrity == IntegrityStatus.Mismatch ? [Tr.T("integrity.MismatchWarning"), .. run.Conditions.Warnings] : run.Conditions.Warnings;
+        Warnings = integrity == IntegrityStatus.Mismatch ? [Tr.T("integrity.MismatchWarning"), .. run.Conditions.Warnings.Select(Tr.Instance.Localizer.Message)] : [.. run.Conditions.Warnings.Select(Tr.Instance.Localizer.Message)];
         Telemetry = run.Telemetry is { } trace ? BuildTelemetry(trace) : [];
         Stress = run.Stress is { } outcome ? new StressOutcomeViewModel(outcome) : null;
         Notes = run.Notes;

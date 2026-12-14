@@ -25,6 +25,12 @@ public static class RuntimeInfo
         }
     }
 
+    /// <summary>
+    /// Set at start-up by an application head whose assemblies were compiled ahead of time while the runtime keeps its
+    /// JIT (Android Release builds): the runtime itself cannot tell, and <see cref="CodeGeneration"/> would say JIT.
+    /// </summary>
+    public static bool AheadOfTimeWithJit { get; set; }
+
     public static string CodeGeneration
     {
         get
@@ -33,6 +39,17 @@ public static class RuntimeInfo
             if (!RuntimeFeature.IsDynamicCodeCompiled)
             {
                 return RuntimeFeature.IsDynamicCodeSupported ? $"{runtime} AOT + interpreter" : "Native AOT";
+            }
+
+            if (AheadOfTimeWithJit)
+            {
+                return $"{runtime} AOT + JIT (code the AOT compiler could not generate)";
+            }
+
+            // Mono has neither tiered compilation nor dynamic PGO: those switches only describe CoreCLR.
+            if (IsMono)
+            {
+                return "Mono JIT";
             }
 
             var tiered = AppContext.TryGetSwitch("System.Runtime.TieredCompilation", out var tc) ? tc : true;

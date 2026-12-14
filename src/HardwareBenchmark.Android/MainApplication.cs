@@ -34,6 +34,10 @@ public sealed class MainApplication : AvaloniaAndroidApplication<Avalonia.Applic
 
     public override void OnCreate()
     {
+#if AOT_COMPILED
+        HardwareBenchmark.Engine.Runtime.RuntimeInfo.AheadOfTimeWithJit = true;
+#endif
+
         // App-private internal storage: no storage permission is needed and nothing outside the sandbox is touched
         // (the storage benchmark creates its temporary files below this folder by default).
         var dataDirectory = Path.Combine(FilesDir?.AbsolutePath ?? AppPaths.DefaultDataDirectory(), "HardwareBenchmark");

@@ -95,7 +95,7 @@ internal sealed class ReportBuilder
             AddStress(stress);
         }
 
-        AddHardware(run.Hardware);
+        AddHardware(run.Hardware, RendererUsed(run));
         AddConditions(run.Conditions);
         if (_options.IncludeTelemetry && run.Telemetry is { Channels.Count: > 0 } telemetry)
         {
@@ -167,7 +167,7 @@ internal sealed class ReportBuilder
             _blocks.Add(new TableBlock(columns, rows));
             var notes = group.Where(t => t.Outcome != TestOutcome.Completed && !string.IsNullOrEmpty(t.OutcomeMessage))
                 .Select(t => $"{_l.TestName(t.TestId, t.Name)}: {t.OutcomeMessage}")
-                .Concat(group.SelectMany(t => t.Warnings.Select(w => $"{_l.TestName(t.TestId, t.Name)}: {w}")))
+                .Concat(group.SelectMany(t => t.Warnings.Select(w => $"{_l.TestName(t.TestId, t.Name)}: {_l.Message(w)}")))
                 .ToList();
             if (notes.Count > 0)
             {
@@ -293,7 +293,15 @@ internal sealed class ReportBuilder
         }
     }
 
-    private void AddHardware(HardwareSnapshot hw)
+    /// <summary>The renderer the GPU tests or the GPU stress load ran on, as the graphics API named it.</summary>
+    private static string? RendererUsed(BenchmarkRun run)
+    {
+        var infos = run.Tests.Select(t => t.Info).Concat(run.Stress?.Workloads.Select(w => w.Info) ?? []);
+        return infos.Select(i => i.TryGetValue("renderer", out var renderer) ? renderer : null)
+            .FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
+    }
+
+    private void AddHardware(HardwareSnapshot hw, string? rendererUsed)
     {
         _blocks.Add(new HeadingBlock(2, _l["report.hardware"]));
         var cpu = hw.Cpu;
@@ -322,12 +330,14 @@ internal sealed class ReportBuilder
 
         if (hw.Gpus.Count == 0)
         {
-            items.Add(new(_l["hw.gpu"], Unavailable));
+            // The system did not list its GPU (Android without kgsl/Mali access, containers): the renderer the GPU tests
+            // ran on still names it.
+            items.Add(new(_l["hw.gpu"], rendererUsed is null ? Unavailable : _l.Format("hw.gpuFromRenderer", rendererUsed)));
         }
 
         foreach (var gpu in hw.Gpus)
         {
-            var text = $"{gpu.Name ?? Unavailable} ({gpu.Type})";
+            var text = $"{gpu.Name ?? Unavailable} ({_l[$"gpuType.{gpu.Type}"]})";
             if (gpu.DedicatedMemoryBytes is { } vram)
             {
                 text += $", VRAM {Bytes(vram)}";
@@ -433,7 +443,7 @@ internal sealed class ReportBuilder
         if (c.Warnings.Count > 0)
         {
             _blocks.Add(new HeadingBlock(3, _l["report.warnings"]));
-            _blocks.Add(new ListBlock(c.Warnings, TextStyle.Warning));
+            _blocks.Add(new ListBlock([.. c.Warnings.Select(_l.Message)], TextStyle.Warning));
         }
     }
 
@@ -481,7 +491,7 @@ internal sealed class ReportBuilder
 
         if (comparison.Warnings.Count > 0)
         {
-            _blocks.Add(new ListBlock(comparison.Warnings, TextStyle.Warning));
+            _blocks.Add(new ListBlock([.. comparison.Warnings.Select(_l.Message)], TextStyle.Warning));
         }
     }
 

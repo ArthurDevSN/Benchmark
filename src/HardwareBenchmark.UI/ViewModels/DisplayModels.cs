@@ -146,7 +146,7 @@ public sealed class TestRowViewModel
             ? test.SecondaryMetrics.Select(m => new InfoRow(l.MetricName(m), $"{Fmt.Measurement(m.Value)} {m.Unit}".TrimEnd())).ToList()
             : [];
         Charts = completed ? BuildCharts(test) : [];
-        Warnings = test.Warnings;
+        Warnings = [.. test.Warnings.Select(l.Message)];
     }
 
     public TestResult Test { get; }

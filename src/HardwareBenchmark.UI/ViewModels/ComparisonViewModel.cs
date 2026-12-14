@@ -229,7 +229,7 @@ public sealed partial class ComparisonViewModel : PageViewModel
         }
 
         Sections = sections;
-        Warnings = comparison.Warnings;
+        Warnings = [.. comparison.Warnings.Select(Tr.Instance.Localizer.Message)];
         EmptyMessage = sections.Count > 0 ? null : Tr.T(OnlyComparable ? "compare.noneComparable" : "compare.noResults");
     }
 
