@@ -1,0 +1,11 @@
+plugins {
+    id 'com.android.application' version '8.13.2' apply false
+}
+
+// Versions shared by the modules.
+ext {
+    junitVersion = '4.13.2'
+    lwjglVersion = '3.4.3'
+    flatlafVersion = '3.8'
+    robovmVersion = '3.0.2'
+}

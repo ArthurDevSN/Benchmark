@@ -1,0 +1,106 @@
+plugins {
+    id 'application'
+}
+
+// Native libraries of every supported desktop: one build runs on Windows, macOS and Linux, x64 and arm64.
+def lwjglNatives = ['natives-windows', 'natives-windows-arm64', 'natives-macos', 'natives-macos-arm64', 'natives-linux', 'natives-linux-arm64']
+def appVersion = '0.1.0'
+
+version = appVersion
+
+dependencies {
+    implementation project(':core')
+    implementation "com.formdev:flatlaf:${flatlafVersion}"
+
+    implementation "org.lwjgl:lwjgl:${lwjglVersion}"
+    implementation "org.lwjgl:lwjgl-opengl:${lwjglVersion}"
+    implementation "org.lwjgl:lwjgl-opengles:${lwjglVersion}"
+    implementation "org.lwjgl:lwjgl-egl:${lwjglVersion}"
+    lwjglNatives.each { natives ->
+        runtimeOnly "org.lwjgl:lwjgl:${lwjglVersion}:${natives}"
+        runtimeOnly "org.lwjgl:lwjgl-opengl:${lwjglVersion}:${natives}"
+        runtimeOnly "org.lwjgl:lwjgl-opengles:${lwjglVersion}:${natives}"
+    }
+
+    testImplementation "junit:junit:${junitVersion}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:all', '-Xlint:-serial', '-Xlint:-options']
+}
+
+application {
+    mainClass = 'io.github.hardwarebenchmark.java.desktop.DesktopMain'
+    applicationName = 'HardwareBenchmarkJava'
+    // The memory tests allocate their buffers in the Java heap: allow half of the RAM (the default is a quarter).
+    applicationDefaultJvmArgs = ['-XX:MaxRAMPercentage=50', '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8']
+}
+
+jar {
+    manifest {
+        attributes('Implementation-Title': 'HardwareBenchmark Java', 'Implementation-Version': appVersion,
+                'Main-Class': application.mainClass.get(), 'Enable-Native-Access': 'ALL-UNNAMED')
+    }
+}
+
+tasks.named('test') {
+    systemProperty 'hb.repositoryRoot', rootProject.projectDir.parentFile.absolutePath
+    maxHeapSize = '2g'
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
+// ------------------------------------------------------------------ self-contained app (jpackage)
+//
+// "gradlew :desktop:jpackageImage" makes build/jpackage/HardwareBenchmarkJava: the app with its own Java runtime, for
+// the operating system that builds it (jpackage cannot target another one). Windows: HardwareBenchmarkJava.exe opens
+// the window and hbjava.exe is the console launcher for the command line; macOS: HardwareBenchmarkJava.app; Linux:
+// bin/HardwareBenchmarkJava. Needs a JDK 17 or later with jmods (Temurin, Oracle, Microsoft... builds have them).
+
+def hostOs = System.getProperty('os.name', '').toLowerCase(Locale.ROOT)
+def hostArm = System.getProperty('os.arch', '') in ['aarch64', 'arm64']
+def hostNativesTag = (hostOs.contains('win') ? 'natives-windows' : hostOs.contains('mac') ? 'natives-macos' : 'natives-linux') + (hostArm ? '-arm64' : '')
+// The modules the app uses (jdeps), with the locale data (Portuguese formats), the extra charsets (console code pages)
+// and the accessibility bridge (Windows screen readers).
+def runtimeModules = ['java.base', 'java.desktop', 'java.management', 'jdk.management', 'java.xml', 'jdk.unsupported', 'jdk.localedata',
+                      'jdk.charsets', 'jdk.accessibility']
+
+def jpackageInput = tasks.register('jpackageInput', Sync) {
+    description = 'The jars of the self-contained app: the natives of this system and processor only (those of its runtime).'
+    from(tasks.named('jar'))
+    from(configurations.runtimeClasspath.filter { file -> !file.name.contains('-natives-') || file.name.endsWith("-${hostNativesTag}.jar") })
+    into layout.buildDirectory.dir('jpackage-input')
+}
+
+tasks.register('jpackageImage', Exec) {
+    group = 'distribution'
+    description = 'Builds the app with its own Java runtime for this operating system (jpackage app image).'
+    dependsOn jpackageInput
+    def inputDir = layout.buildDirectory.dir('jpackage-input')
+    def outputDir = layout.buildDirectory.dir('jpackage')
+    def launcherFile = layout.buildDirectory.file('jpackage-launchers/hbjava.properties')
+    def mainJar = tasks.named('jar').flatMap { it.archiveFileName }
+    inputs.dir(inputDir)
+    outputs.dir(outputDir)
+    doFirst {
+        delete outputDir
+        def launcher = launcherFile.get().asFile
+        launcher.parentFile.mkdirs()
+        // The command-line launcher: on Windows it runs in the console (the main one is a window app).
+        launcher.text = 'win-console=true\n'
+        def jpackage = new File(System.getProperty('java.home'), 'bin/' + (hostOs.contains('win') ? 'jpackage.exe' : 'jpackage'))
+        commandLine jpackage.path, '--type', 'app-image',
+                '--name', 'HardwareBenchmarkJava', '--app-version', appVersion, '--vendor', 'HardwareBenchmark',
+                '--description', 'HardwareBenchmark Java: CPU, GPU, memory and storage benchmark',
+                '--input', inputDir.get().asFile.path, '--main-jar', mainJar.get(), '--main-class', application.mainClass.get(),
+                '--add-modules', runtimeModules.join(','),
+                // jpackage's defaults, plus a compressed module image (about half the size).
+                '--jlink-options', '--strip-native-commands --strip-debug --no-man-pages --no-header-files ' +
+                        (JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_21) ? '--compress=zip-6' : '--compress=2'),
+                '--java-options', '-XX:MaxRAMPercentage=50', '--java-options', '--enable-native-access=ALL-UNNAMED',
+                '--java-options', '-Dfile.encoding=UTF-8',
+                '--add-launcher', "hbjava=${launcher.path}",
+                '--dest', outputDir.get().asFile.path
+    }
+}

@@ -1,0 +1,38 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'HardwareBenchmarkJava'
+
+// core: the engine shared by every app (plain Java 8 bytecode: Android, desktop JVM and iOS through RoboVM).
+include ':core'
+
+// desktop: Windows, Linux and macOS (Swing; OpenGL through LWJGL).
+include ':desktop'
+
+// android: needs the Android SDK. Without one (ANDROID_HOME, ANDROID_SDK_ROOT or sdk.dir in local.properties), the
+// other apps still build: a Mac used for iOS or a PC used for the desktop app does not need Android tools.
+def localProperties = new Properties()
+def localPropertiesFile = file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+def androidSdk = [System.getenv('ANDROID_HOME'), System.getenv('ANDROID_SDK_ROOT'), localProperties.getProperty('sdk.dir')]
+        .find { it != null && !it.trim().isEmpty() && new File(it.trim()).isDirectory() }
+if (androidSdk != null) {
+    include ':android'
+} else {
+    logger.lifecycle('Android SDK not found (ANDROID_HOME, ANDROID_SDK_ROOT or sdk.dir in local.properties): the :android app is not part of this build.')
+}

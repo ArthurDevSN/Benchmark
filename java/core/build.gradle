@@ -1,0 +1,70 @@
+plugins {
+    id 'java-library'
+}
+
+// Android Lint checks the engine as part of the Android app (lint { checkDependencies } there), when that app is
+// part of the build (it needs the Android SDK).
+if (rootProject.findProject(':android') != null) {
+    apply plugin: 'com.android.lint'
+}
+
+// Java 8 class files: the same library runs on Android (D8), on the desktop JVM and on iOS (the RoboVM compiler reads
+// Java 8 bytecode; newer class files use invokedynamic string concatenation, which its runtime does not provide).
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
+    options.encoding = 'UTF-8'
+    // javac 21+ warns that release 8 is old: expected here, it is the iOS constraint.
+    options.compilerArgs += ['-Xlint:-options']
+}
+
+/*
+ * The files the Java apps share with the .NET engine become resources of the core library, so that every app runs
+ * the very same shaders, scores against the very same reference values and names tests and scores alike (there is
+ * no second copy to keep in sync). They are read through SharedResources.
+ */
+def dotnetSources = file("${rootDir}/../src")
+def sharedEngineFiles = tasks.register('sharedEngineFiles', Sync) {
+    def shaders = new File(dotnetSources, 'HardwareBenchmark.Engine.Gpu/Shaders')
+    def references = new File(dotnetSources, 'HardwareBenchmark.Domain/Scoring/hbs-1.references.json')
+    def localization = new File(dotnetSources, 'HardwareBenchmark.Application/Localization')
+    inputs.files(shaders, references, localization)
+    into(layout.buildDirectory.dir('generated/sharedEngineFiles'))
+    into('io/github/hardwarebenchmark/java/shared') {
+        from(shaders) {
+            include '*.glsl'
+            into 'shaders'
+        }
+        from(references) {
+            into 'scoring'
+        }
+        // Category, score, status and test names in English and Portuguese, as the .NET app shows them.
+        from(localization) {
+            include 'Strings.en.json', 'Strings.pt-BR.json'
+            into 'localization'
+        }
+    }
+    doFirst {
+        if (!references.isFile() || !new File(localization, 'Strings.en.json').isFile() || !new File(localization, 'Strings.pt-BR.json').isFile()
+                || shaders.listFiles()?.find { it.name.endsWith('.glsl') } == null) {
+            throw new GradleException("The .NET engine files are missing under ${dotnetSources}: the Java project must stay inside the repository.")
+        }
+    }
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir(sharedEngineFiles)
+        }
+    }
+}
+
+// Unit tests also read the shared files directly from the repository (to check the resources against them).
+tasks.withType(Test).configureEach {
+    systemProperty 'hb.repositoryRoot', file("${rootDir}/..").absolutePath
+    maxHeapSize = '2g'
+}
+
+dependencies {
+    testImplementation "junit:junit:${junitVersion}"
+}
