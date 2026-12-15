@@ -118,6 +118,9 @@ public final class TextsTest {
         // Messages only the Java app stores.
         assertTrue(pt.message("This is a debuggable (Debug) build of the app: ART runs it with reduced optimizations, results are not representative.")
                 .startsWith("Este é um build de depuração"));
+        // The iOS app's GPU note, the .NET iOS app's message word for word.
+        assertEquals("Os testes de GPU precisam de um backend Metal no iOS, que ainda não foi implementado (o OpenGL ES está obsoleto lá).",
+                pt.message("The GPU tests need a Metal backend on iOS, which is not implemented yet (OpenGL ES is deprecated there)."));
         // Unknown messages are shown as they are; English is never changed.
         assertEquals("Something new.", pt.message("Something new."));
         Texts en = new Texts(english, english, false, Locale.US);

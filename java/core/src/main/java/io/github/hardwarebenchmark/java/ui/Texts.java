@@ -66,6 +66,8 @@ public final class Texts {
                 "Contornar o cache (O_DIRECT) exige buffers alinhados à página, disponíveis para Java a partir do Android 8.1: o cache do SO está em uso.");
         map.put("This Java runtime has no direct I/O (module jdk.unsupported): the OS cache is in use.",
                 "Este runtime Java não tem E/S direta (módulo jdk.unsupported): o cache do SO está em uso.");
+        map.put("The GPU tests need a Metal backend on iOS, which is not implemented yet (OpenGL ES is deprecated there).",
+                "Os testes de GPU precisam de um backend Metal no iOS, que ainda não foi implementado (o OpenGL ES está obsoleto lá).");
         PORTUGUESE_JAVA_MESSAGES = Collections.unmodifiableMap(map);
     }
 

@@ -12,3 +12,7 @@ captures/
 environment.json
 *.keystore
 *.jks
+
+# RoboVM (iOS) outputs of the IDE plugins; the Gradle build writes under build/
+robovm-build/
+*.ipa

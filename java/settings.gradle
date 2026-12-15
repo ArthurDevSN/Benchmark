@@ -22,6 +22,9 @@ include ':core'
 // desktop: Windows, Linux and macOS (Swing; OpenGL through LWJGL).
 include ':desktop'
 
+// ios: iPhone and iPad (UIKit through RoboVM). Builds only on macOS with Xcode; elsewhere it is compiled as a check.
+include ':ios'
+
 // android: needs the Android SDK. Without one (ANDROID_HOME, ANDROID_SDK_ROOT or sdk.dir in local.properties), the
 // other apps still build: a Mac used for iOS or a PC used for the desktop app does not need Android tools.
 def localProperties = new Properties()

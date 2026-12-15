@@ -7,5 +7,4 @@ ext {
     junitVersion = '4.13.2'
     lwjglVersion = '3.4.3'
     flatlafVersion = '3.8'
-    robovmVersion = '3.0.2'
 }

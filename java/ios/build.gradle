@@ -1,0 +1,91 @@
+// iPhone and iPad app: a UIKit interface written in Java, compiled ahead of time to native ARM64 code by RoboVM
+// (MobiVM). Same engine, tests, scores and report format as the other apps.
+//
+// On macOS with Xcode:
+//   gradlew :ios:launchIPhoneSimulator   (or :ios:launchIPadSimulator)
+//   gradlew :ios:launchIOSDevice         (optional: -Probovm.iosSignIdentity="Apple Development: ..." -Probovm.iosProvisioningProfile="...")
+//   gradlew :ios:createIPA               (build/robovm/HardwareBenchmarkJava.ipa)
+// On Windows and Linux an iOS app cannot be built (it needs Xcode's linker and SDK): there the module is compiled
+// against the iOS class library, which checks the code and the engine's use of the Java APIs RoboVM provides.
+
+buildscript {
+    // The RoboVM compiler (a large download) is only needed on macOS.
+    if (System.getProperty('os.name', '').toLowerCase(Locale.ROOT).contains('mac')) {
+        repositories {
+            mavenCentral()
+        }
+        dependencies {
+            classpath "com.mobidevelop.robovm:robovm-gradle-plugin:${robovmVersion}"
+        }
+    }
+}
+
+plugins {
+    id 'java'
+}
+
+def onMac = System.getProperty('os.name', '').toLowerCase(Locale.ROOT).contains('mac')
+
+configurations {
+    // The class library of RoboVM (Android's libcore with RoboVM additions): what java.* is on an iPhone.
+    robovmClassLibrary
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.mobidevelop.robovm:robovm-rt:${robovmVersion}"
+    implementation "com.mobidevelop.robovm:robovm-cocoatouch:${robovmVersion}"
+    robovmClassLibrary "com.mobidevelop.robovm:robovm-rt:${robovmVersion}"
+
+    testImplementation "junit:junit:${junitVersion}"
+}
+
+// Compiled against RoboVM's class library instead of the JDK's, as Java 8 class files (the RoboVM compiler reads Java
+// 8 bytecode; newer class files use invokedynamic string concatenation, which its runtime does not provide).
+tasks.named('compileJava', JavaCompile) {
+    sourceCompatibility = '1.8'
+    targetCompatibility = '1.8'
+    options.encoding = 'UTF-8'
+    options.bootstrapClasspath = configurations.robovmClassLibrary
+    // -try: an NSAutoreleasePool is opened by try-with-resources without being used in the block, by design.
+    options.compilerArgs += ['-Xlint:all', '-Xlint:-options', '-Xlint:-serial', '-Xlint:-processing', '-Xlint:-try']
+}
+
+// The engine is compiled against the JDK (release 8) for the other apps: this checks that every Java API it uses
+// also exists in RoboVM's class library, so that the iOS app links. Part of "check".
+def checkEngineOnRoboVM = tasks.register('checkEngineOnRoboVM', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the engine (:core) against the iOS class library of RoboVM.'
+    def core = project(':core')
+    source = core.sourceSets.main.java
+    classpath = files()
+    sourceCompatibility = '1.8'
+    targetCompatibility = '1.8'
+    options.encoding = 'UTF-8'
+    options.bootstrapClasspath = configurations.robovmClassLibrary
+    options.compilerArgs += ['-Xlint:-options']
+    destinationDirectory = layout.buildDirectory.dir('engine-on-robovm')
+}
+tasks.named('check') {
+    dependsOn checkEngineOnRoboVM
+}
+
+// Unit tests run on the build machine's JVM: only code that does not touch iOS classes is tested there, so the
+// RoboVM libraries (whose java.* classes are Android's) stay off the test runtime.
+tasks.named('compileTestJava', JavaCompile) {
+    options.release = 8
+    options.compilerArgs += ['-Xlint:-options']
+}
+configurations.named('testRuntimeClasspath') {
+    exclude group: 'com.mobidevelop.robovm'
+}
+
+if (onMac) {
+    apply plugin: 'robovm'
+    robovm {
+        // Signing is left to RoboVM: a development identity of the keychain and the provisioning profile of the app
+        // id, as Xcode installs them. Others are chosen with -Probovm.iosSignIdentity and -Probovm.iosProvisioningProfile,
+        // which the plugin reads itself (no value must be set here: an empty one matches the keychain's first identity).
+        archs = 'arm64'
+    }
+}

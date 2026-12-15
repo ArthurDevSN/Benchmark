@@ -169,7 +169,7 @@ public final class Cli {
             }
         } catch (UsageException ex) {
             ConsoleUi.error(ex.getMessage());
-            ConsoleUi.note("Run 'hardwarebenchmark-java --help' for the commands and options.");
+            ConsoleUi.note("Run 'hbjava --help' for the commands and options.");
             return INVALID_USAGE;
         } catch (RuntimeException | IOException ex) {
             ConsoleUi.error(describe(ex));
@@ -446,7 +446,7 @@ public final class Cli {
     private static void printHelp(String command) {
         StringBuilder help = new StringBuilder();
         if ("run".equals(command)) {
-            help.append("Usage: hardwarebenchmark-java run <categories>... [options]\n\n")
+            help.append("Usage: hbjava run <categories>... [options]\n\n")
                     .append("Run benchmarks. Progress goes to stderr, results to stdout.\n\n")
                     .append("Arguments:\n")
                     .append("  <categories>                   What to measure: cpu, gpu, memory, storage or all (several can be given).\n\n")
@@ -469,7 +469,7 @@ public final class Cli {
                     .append("  --no-save                      Do not save the result in the reports folder.\n")
                     .append("  --notes <text>                 Note stored with the result.\n");
         } else if ("info".equals(command)) {
-            help.append("Usage: hardwarebenchmark-java info [--json]\n\n")
+            help.append("Usage: hbjava info [--json]\n\n")
                     .append("Show hardware and system information (values the platform does not expose are shown as unavailable).\n\n")
                     .append("Options:\n")
                     .append("  --json                         Print the hardware description as JSON.\n");
@@ -478,7 +478,7 @@ public final class Cli {
                     .append("format of the .NET app).\n")
                     .append("Units: MB/s and GB/s are decimal (10^6 / 10^9 bytes per second), sizes in KiB/MiB/GiB are binary, latency in ns.\n")
                     .append("Scores (HBS model) are only comparable between runs with the same scoring model, mode and workload versions.\n\n")
-                    .append("Usage: hardwarebenchmark-java [command] [options]\n\n")
+                    .append("Usage: hbjava [command] [options]\n\n")
                     .append("Without a command the window opens.\n\n")
                     .append("Commands:\n")
                     .append("  run <categories>...            Run benchmarks (see 'run --help').\n")
