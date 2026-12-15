@@ -322,7 +322,7 @@ public sealed class BenchmarkOrchestrator
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Test {Test} failed", definition.VersionedId);
-                result = TestResult.NotExecuted(definition, TestOutcome.Failed, ex.Message);
+                result = TestResult.NotExecuted(definition, TestOutcome.Failed, FailureMessage(ex));
             }
 
             results.Add(result);
@@ -335,6 +335,17 @@ public sealed class BenchmarkOrchestrator
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// The exception's message, with its type when the message alone says little: trimmed mobile builds keep only the
+    /// resource key ("Arg_PlatformNotSupported") instead of the text.
+    /// </summary>
+    internal static string FailureMessage(Exception ex)
+    {
+        var message = ex.Message;
+        var type = ex.GetType().Name;
+        return string.IsNullOrWhiteSpace(message) || !message.Contains(' ', StringComparison.Ordinal) ? $"{type}: {message}".TrimEnd(' ', ':') : message;
     }
 
     private static void MarkCancelled(IEnumerable<(IBenchmarkTest Test, TimeSpan Estimate)> remaining, List<TestResult> results) =>
