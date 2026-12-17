@@ -61,6 +61,10 @@ tasks.named('test') {
 def hostOs = System.getProperty('os.name', '').toLowerCase(Locale.ROOT)
 def hostArm = System.getProperty('os.arch', '') in ['aarch64', 'arm64']
 def hostNativesTag = (hostOs.contains('win') ? 'natives-windows' : hostOs.contains('mac') ? 'natives-macos' : 'natives-linux') + (hostArm ? '-arm64' : '')
+// jpackage takes the macOS bundle version (CFBundleVersion) from --app-version and refuses one whose first number is 0
+// there: a 0.x app image is marked 1.0 on macOS. The app itself reports the version of its jar (0.1.0) in the window,
+// on the command line and in the reports.
+def bundleVersion = hostOs.contains('mac') && appVersion.startsWith('0.') ? '1.0' : appVersion
 // The modules the app uses (jdeps), with the locale data (Portuguese formats), the extra charsets (console code pages)
 // and the accessibility bridge (Windows screen readers).
 def runtimeModules = ['java.base', 'java.desktop', 'java.management', 'jdk.management', 'java.xml', 'jdk.unsupported', 'jdk.localedata',
@@ -91,7 +95,7 @@ tasks.register('jpackageImage', Exec) {
         launcher.text = 'win-console=true\n'
         def jpackage = new File(System.getProperty('java.home'), 'bin/' + (hostOs.contains('win') ? 'jpackage.exe' : 'jpackage'))
         commandLine jpackage.path, '--type', 'app-image',
-                '--name', 'HardwareBenchmarkJava', '--app-version', appVersion, '--vendor', 'HardwareBenchmark',
+                '--name', 'HardwareBenchmarkJava', '--app-version', bundleVersion, '--vendor', 'HardwareBenchmark',
                 '--description', 'HardwareBenchmark Java: CPU, GPU, memory and storage benchmark',
                 '--input', inputDir.get().asFile.path, '--main-jar', mainJar.get(), '--main-class', application.mainClass.get(),
                 '--add-modules', runtimeModules.join(','),

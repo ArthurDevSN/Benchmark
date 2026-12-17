@@ -131,7 +131,8 @@ chave de comparabilidade, como no app .NET).
 
 - `jpackageImage` gera `desktop\build\jpackage\HardwareBenchmarkJava\` (cerca de 70 MB, com o runtime Java junto).
   No Windows, `HardwareBenchmarkJava.exe` abre a janela e `hbjava.exe` é a linha de comando. No macOS, o app é
-  `HardwareBenchmarkJava.app` (a linha de comando fica em `HardwareBenchmarkJava.app/Contents/MacOS/hbjava`). No
+  `desktop/build/jpackage/HardwareBenchmarkJava.app` (a linha de comando fica em
+  `HardwareBenchmarkJava.app/Contents/MacOS/hbjava`). No
   Linux, `bin/HardwareBenchmarkJava` e `bin/hbjava`. O jpackage só gera o app do sistema em que roda: para ter as três
   versões, rode-o em cada sistema. Ele precisa de um JDK com `jmods` (Temurin, Oracle, Microsoft…).
 - `installDist` gera `desktop\build\install\HardwareBenchmarkJava\`, com os scripts `bin\HardwareBenchmarkJava.bat`
